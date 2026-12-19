@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Cpu
 import com.cvby.chat.R
+import com.cvby.chat.data.Appearance
 import com.cvby.chat.data.ChatMessage
 import com.cvby.chat.ui.screens.chat.MessageSegment
 import com.cvby.chat.ui.screens.chat.dialogs.createChatMessageOptionsDialog
@@ -200,21 +201,23 @@ private fun LazyItemScope.LLMMessageListItem(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.size(28.dp),
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = FeatherIcons.Cpu,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                )
+        if (Appearance.settings.showAvatar) {
+            Surface(
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.size(28.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = FeatherIcons.Cpu,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
+            Spacer(modifier = Modifier.width(8.dp))
         }
-        Spacer(modifier = Modifier.width(8.dp))
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 4.dp),
@@ -246,12 +249,19 @@ private fun LazyItemScope.LLMMessageListItem(
         }
     }
     val hasStats =
-        responseGenerationSpeed != null ||
+        Appearance.settings.showStats &&
+            (responseGenerationSpeed != null ||
             responseGenerationTimeSecs != null ||
-            (timeToFirstTokenSecs ?: 0f) > 0f
+                (timeToFirstTokenSecs ?: 0f) > 0f)
     if (hasStats) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 48.dp, top = 2.dp, bottom = 4.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = if (Appearance.settings.showAvatar) 48.dp else 12.dp,
+                        top = 2.dp,
+                        bottom = 4.dp,
+                    ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

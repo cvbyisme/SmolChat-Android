@@ -62,6 +62,7 @@ import compose.icons.FeatherIcons
 import compose.icons.feathericons.Check
 import compose.icons.feathericons.Copy
 import com.cvby.chat.R
+import com.cvby.chat.data.Appearance
 import com.cvby.chat.ui.screens.chat.MessageSegment
 import kotlinx.coroutines.delay
 
@@ -164,17 +165,22 @@ fun CodeBlockMessageText(
                 )
             }
         }
+        val codeWrap = Appearance.settings.codeWrap
+        val codeScrollState = rememberScrollState()
+        val codeModifier =
+            if (codeWrap) {
+                Modifier.fillMaxWidth().padding(12.dp)
+            } else {
+                Modifier.fillMaxWidth().horizontalScroll(codeScrollState).padding(12.dp)
+            }
         AndroidView(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(12.dp),
+            modifier = codeModifier,
             factory = { ctx ->
                 TextView(ctx).apply {
                     textSize = 12f
                     setTextColor(Color.WHITE)
                     typeface = ResourcesCompat.getFont(ctx, R.font.jetbrains_mono)
+                    setHorizontallyScrolling(false)
                     setOnLongClickListener {
                         onLongClick()
                         true
@@ -182,6 +188,7 @@ fun CodeBlockMessageText(
                 }
             },
             update = { textView ->
+                textView.setHorizontallyScrolling(!codeWrap)
                 textView.text = segment.highlightedCode
             },
         )

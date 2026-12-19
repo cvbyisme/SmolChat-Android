@@ -24,7 +24,13 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.cvby.chat.data.Appearance
+import com.cvby.chat.data.THEME_MODE_DARK
+import com.cvby.chat.data.THEME_MODE_LIGHT
 
 private val lightScheme =
     lightColorScheme(
@@ -111,15 +117,30 @@ fun SmolLMAndroidTheme(
     dynamicColor: Boolean = true,
     content: @Composable() () -> Unit,
 ) {
+    // User preferences from "外观设置" take precedence over the defaults
+    val appearance = Appearance.settings
+    val resolvedDark =
+        when (appearance.themeMode) {
+            THEME_MODE_LIGHT -> false
+            THEME_MODE_DARK -> true
+            else -> darkTheme
+        }
+    val resolvedDynamic = dynamicColor && appearance.dynamicColor
     val colorScheme =
         when {
-            dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            resolvedDynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
                 val context = LocalContext.current
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+                if (resolvedDark) dynamicDarkColorScheme(context)
+                else dynamicLightColorScheme(context)
             }
 
-            darkTheme -> darkScheme
+            resolvedDark -> darkScheme
             else -> lightScheme
         }
-    MaterialTheme(colorScheme = colorScheme, content = content, typography = AppTypography)
+    val density = LocalDensity.current
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, density.fontScale * appearance.fontScale)
+    ) {
+        MaterialTheme(colorScheme = colorScheme, content = content, typography = AppTypography)
+    }
 }

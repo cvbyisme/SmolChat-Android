@@ -19,6 +19,12 @@ const val KEY_GLOBAL_USE_MLOCK = "global_chat_use_mlock"
 const val KEY_GLOBAL_N_GPU_LAYERS = "global_chat_n_gpu_layers"
 const val KEY_GLOBAL_ENABLE_CPU_INFERENCE = "global_chat_enable_cpu_inference"
 const val KEY_HAS_SEEN_ONBOARDING = "has_seen_onboarding"
+const val KEY_APPEARANCE_THEME_MODE = "appearance_theme_mode"
+const val KEY_APPEARANCE_DYNAMIC_COLOR = "appearance_dynamic_color"
+const val KEY_APPEARANCE_FONT_SCALE = "appearance_font_scale"
+const val KEY_APPEARANCE_SHOW_STATS = "appearance_show_stats"
+const val KEY_APPEARANCE_SHOW_AVATAR = "appearance_show_avatar"
+const val KEY_APPEARANCE_CODE_WRAP = "appearance_code_wrap"
 
 const val DEFAULT_GLOBAL_SYSTEM_PROMPT = "You are a helpful assistant."
 const val DEFAULT_GLOBAL_MIN_P = 0.1f
@@ -105,6 +111,30 @@ class SharedPrefStore(context: Context) {
         put(KEY_GLOBAL_USE_MLOCK, settings.useMlock)
         put(KEY_GLOBAL_N_GPU_LAYERS, settings.nGpuLayers)
         put(KEY_GLOBAL_ENABLE_CPU_INFERENCE, settings.enableCpuInference)
+    }
+
+    fun getAppearanceSettings(): AppearanceSettings =
+        AppearanceSettings(
+            themeMode = get(KEY_APPEARANCE_THEME_MODE, THEME_MODE_SYSTEM),
+            dynamicColor = get(KEY_APPEARANCE_DYNAMIC_COLOR, true),
+            fontScale = get(KEY_APPEARANCE_FONT_SCALE, 1.0f),
+            showStats = get(KEY_APPEARANCE_SHOW_STATS, true),
+            showAvatar = get(KEY_APPEARANCE_SHOW_AVATAR, true),
+            codeWrap = get(KEY_APPEARANCE_CODE_WRAP, false),
+        )
+
+    fun saveAppearanceSettings(settings: AppearanceSettings) {
+        put(KEY_APPEARANCE_THEME_MODE, settings.themeMode)
+        put(KEY_APPEARANCE_DYNAMIC_COLOR, settings.dynamicColor)
+        put(KEY_APPEARANCE_FONT_SCALE, settings.fontScale)
+        put(KEY_APPEARANCE_SHOW_STATS, settings.showStats)
+        put(KEY_APPEARANCE_SHOW_AVATAR, settings.showAvatar)
+        put(KEY_APPEARANCE_CODE_WRAP, settings.codeWrap)
+        Appearance.update(settings)
+    }
+
+    fun loadAppearance() {
+        Appearance.update(getAppearanceSettings())
     }
 
     fun setupChangeListener(key: String, onChange: (String, String) -> Unit) {

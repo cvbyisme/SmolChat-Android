@@ -17,7 +17,9 @@
 package com.cvby.chat
 
 import android.app.Application
+import com.cvby.chat.data.SharedPrefStore
 import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.ksp.generated.module
 
@@ -28,5 +30,7 @@ class SmolChatApplication : Application() {
             androidContext(this@SmolChatApplication)
             modules(KoinAppModule().module)
         }
+        // Load user appearance preferences so the very first frame uses them
+        GlobalContext.get().get<SharedPrefStore>().loadAppearance()
     }
 }

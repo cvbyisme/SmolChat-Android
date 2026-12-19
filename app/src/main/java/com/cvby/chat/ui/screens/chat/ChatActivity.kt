@@ -94,6 +94,7 @@ import com.cvby.chat.ui.screens.chat.dialogs.CodeSnippetsListDialog
 import com.cvby.chat.ui.screens.chat.dialogs.FolderOptionsDialog
 import com.cvby.chat.ui.screens.chat.messages.MessagesList
 import com.cvby.chat.ui.screens.manage_tasks.ManageTasksActivity
+import com.cvby.chat.ui.screens.settings.AppearanceSettingsScreen
 import com.cvby.chat.ui.theme.SmolLMAndroidTheme
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -116,6 +117,9 @@ private data class EditChatSettingsRoute(val chat: Chat, val modelContextSize: I
 
 @Serializable
 private object GlobalChatSettingsRoute
+
+@Serializable
+private object AppearanceSettingsRoute
 
 class ChatActivity : ComponentActivity() {
 
@@ -234,6 +238,9 @@ class ChatActivity : ComponentActivity() {
                             onBackClicked = { navController.navigateUp() },
                         )
                     }
+                    composable<AppearanceSettingsRoute> {
+                        AppearanceSettingsScreen(onBackClicked = { navController.navigateUp() })
+                    }
                     composable<ChatRoute> {
                         val uiState by
                         viewModel.uiState.collectAsStateWithLifecycle(
@@ -249,6 +256,9 @@ class ChatActivity : ComponentActivity() {
                             onBenchmarkModelClick = { navController.navigate(BenchmarkModelRoute) },
                             onGlobalSettingsClick = {
                                 navController.navigate(GlobalChatSettingsRoute)
+                            },
+                            onAppearanceSettingsClick = {
+                                navController.navigate(AppearanceSettingsRoute)
                             },
                             onEvent = viewModel::onEvent,
                         )
@@ -307,6 +317,7 @@ fun ChatActivityScreenUI(
     onEditChatParamsClick: (Chat, Int) -> Unit,
     onBenchmarkModelClick: () -> Unit,
     onGlobalSettingsClick: () -> Unit = {},
+    onAppearanceSettingsClick: () -> Unit = {},
     onEvent: (ChatScreenUIEvent) -> Unit,
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -322,6 +333,7 @@ fun ChatActivityScreenUI(
                     onCloseDrawer = { scope.launch { drawerState.close() } },
                     onEvent = onEvent,
                     onGlobalSettingsClick = onGlobalSettingsClick,
+                    onAppearanceSettingsClick = onAppearanceSettingsClick,
                 )
                 BackHandler(drawerState.isOpen) { scope.launch { drawerState.close() } }
             },

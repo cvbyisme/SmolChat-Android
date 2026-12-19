@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -63,6 +65,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.ArrowLeft
+import compose.icons.feathericons.Zap
+import compose.icons.feathericons.Type
+import compose.icons.feathericons.Sliders
+import compose.icons.feathericons.Cpu
 import compose.icons.feathericons.Check
 import compose.icons.feathericons.Plus
 import compose.icons.feathericons.Search
@@ -72,6 +78,9 @@ import com.cvby.chat.data.Chat
 import com.cvby.chat.data.GlobalChatSettings
 import com.cvby.chat.data.SystemPrompt
 import com.cvby.chat.ui.components.AppBarTitleText
+import com.cvby.chat.ui.components.SettingsSection
+import com.cvby.chat.ui.components.SettingsSliderRow
+import com.cvby.chat.ui.components.SettingsSwitchRow
 import com.cvby.chat.ui.theme.SmolLMAndroidTheme
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -223,239 +232,218 @@ fun EditChatSettingsScreen(
             Column(
                 modifier =
                     Modifier
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(MaterialTheme.colorScheme.background)
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp)
                         .padding(paddingValues)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
             ) {
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = chatName,
-                    onValueChange = { chatName = it },
-                    label = { Text(stringResource(R.string.chat_settings_label_chat_name)) },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Words),
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = systemPrompt,
-                    onValueChange = { systemPrompt = it },
-                    label = { Text(stringResource(R.string.chat_settings_label_sys_prompt)) },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    maxLines = 5,
-                    trailingIcon = {
-                        Row {
-                            IconButton(onClick = { showSystemPromptsDialog = true }) {
-                                Icon(
-                                    FeatherIcons.Search,
-                                    contentDescription = "选择系统提示词",
-                                )
-                            }
-                            IconButton(onClick = { showAddSystemPromptDialog = true }) {
-                                Icon(FeatherIcons.Plus, contentDescription = "添加系统提示词")
-                            }
-                        }
-                    },
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = chatTemplate,
-                    onValueChange = { chatTemplate = it },
-                    label = { Text("会话模板") },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    maxLines = 5,
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (settings.isTask) {
-                    Text(
-                        text = stringResource(R.string.chat_settings_desc_task_update),
-                        style = MaterialTheme.typography.labelSmall,
+                SettingsSection(
+                    title = stringResource(R.string.chat_settings_section_basic),
+                    icon = FeatherIcons.Sliders,
+                ) {
+                    OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = chatName,
+                        onValueChange = { chatName = it },
+                        label = { Text(stringResource(R.string.chat_settings_label_chat_name)) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions =
+                            KeyboardOptions.Default.copy(
+                                capitalization = KeyboardCapitalization.Words,
+                            ),
                     )
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.chat_settings_label_minp),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.chat_settings_desc_minp),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                Slider(
-                    value = minP,
-                    onValueChange = { minP = it },
-                    valueRange = 0.0f..1.0f,
-                    steps = 100,
-                )
-                Text(text = "%.2f".format(minP), style = MaterialTheme.typography.labelSmall)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.chat_settings_label_temp),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.chat_settings_desc_temp),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                Slider(
-                    value = temperature,
-                    onValueChange = { temperature = it },
-                    valueRange = 0.0f..5.0f,
-                    steps = 50,
-                )
-                Text(text = "%.1f".format(temperature), style = MaterialTheme.typography.labelSmall)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.chat_settings_label_ctx_size),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.chat_settings_desc_ctx_length),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                TextField(
-                    enabled = !takeContextSizeFromModel,
-                    modifier = Modifier.fillMaxWidth(),
-                    value =
-                        if (takeContextSizeFromModel) {
-                            contextSize = llmModelContextSize
-                            contextSize.toString()
-                        } else {
-                            contextSize.toString()
-                        },
-                    onValueChange = {
-                        contextSize =
-                            if (it.isNotEmpty()) {
-                                it.toInt()
-                            } else {
-                                0
-                            }
-                    },
-                    isError = contextSize == 0,
-                    label = {
-                        if (contextSize == 0) {
-                            Text(stringResource(R.string.chat_settings_err_min_ctx_size))
-                        } else {
+                SettingsSection(
+                    title = stringResource(R.string.chat_settings_section_sampling),
+                    icon = FeatherIcons.Zap,
+                ) {
+                    SettingsSliderRow(
+                        title = stringResource(R.string.chat_settings_label_minp),
+                        value = minP,
+                        valueRange = 0.0f..1.0f,
+                        valueText = "%.2f".format(minP),
+                        onValueChange = { minP = it },
+                        description = stringResource(R.string.chat_settings_desc_minp),
+                        steps = 100,
+                    )
+                    SettingsSliderRow(
+                        title = stringResource(R.string.chat_settings_label_temp),
+                        value = temperature,
+                        valueRange = 0.0f..5.0f,
+                        valueText = "%.1f".format(temperature),
+                        onValueChange = { temperature = it },
+                        description = stringResource(R.string.chat_settings_desc_temp),
+                        steps = 50,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        enabled = !takeContextSizeFromModel,
+                        modifier = Modifier.fillMaxWidth(),
+                        value =
                             if (takeContextSizeFromModel) {
-                                Text(stringResource(R.string.context_size_taken_from_model))
+                                contextSize = llmModelContextSize
+                                contextSize.toString()
                             } else {
-                                Text(stringResource(R.string.chat_settings_title_num_tokens))
+                                contextSize.toString()
+                            },
+                        onValueChange = {
+                            contextSize =
+                                if (it.isNotEmpty()) {
+                                    it.toIntOrNull() ?: 0
+                                } else {
+                                    0
+                                }
+                        },
+                        isError = contextSize == 0,
+                        shape = RoundedCornerShape(14.dp),
+                        label = {
+                            if (contextSize == 0) {
+                                Text(stringResource(R.string.chat_settings_err_min_ctx_size))
+                            } else {
+                                if (takeContextSizeFromModel) {
+                                    Text(stringResource(R.string.context_size_taken_from_model))
+                                } else {
+                                    Text(stringResource(R.string.chat_settings_title_num_tokens))
+                                }
                             }
-                        }
-                    },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            keyboardType = KeyboardType.Number,
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(
+                        },
+                        keyboardOptions =
+                            KeyboardOptions.Default.copy(
+                                keyboardType = KeyboardType.Number,
+                                capitalization = KeyboardCapitalization.Sentences,
+                            ),
+                    )
+                    Text(
+                        text = stringResource(R.string.chat_settings_desc_ctx_length),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                    )
+                    SettingsSwitchRow(
+                        title = stringResource(R.string.chat_settings_take_from_gguf),
                         checked = takeContextSizeFromModel,
                         onCheckedChange = { takeContextSizeFromModel = it },
                     )
-                    Text(
-                        text = stringResource(R.string.chat_settings_take_from_gguf),
-                        style = MaterialTheme.typography.labelSmall,
+                }
+
+                SettingsSection(
+                    title = stringResource(R.string.chat_settings_section_prompt),
+                    icon = FeatherIcons.Type,
+                    subtitle =
+                        if (settings.isTask) {
+                            stringResource(R.string.chat_settings_desc_task_update)
+                        } else {
+                            null
+                        },
+                ) {
+                    OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = systemPrompt,
+                        onValueChange = { systemPrompt = it },
+                        label = { Text(stringResource(R.string.chat_settings_label_sys_prompt)) },
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions =
+                            KeyboardOptions.Default.copy(
+                                capitalization = KeyboardCapitalization.Sentences,
+                            ),
+                        maxLines = 5,
+                        trailingIcon = {
+                            Row {
+                                IconButton(onClick = { showSystemPromptsDialog = true }) {
+                                    Icon(
+                                        FeatherIcons.Search,
+                                        contentDescription = "选择系统提示词",
+                                    )
+                                }
+                                IconButton(onClick = { showAddSystemPromptDialog = true }) {
+                                    Icon(FeatherIcons.Plus, contentDescription = "添加系统提示词")
+                                }
+                            }
+                        },
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = chatTemplate,
+                        onValueChange = { chatTemplate = it },
+                        label = { Text("会话模板") },
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions =
+                            KeyboardOptions.Default.copy(
+                                capitalization = KeyboardCapitalization.Sentences,
+                            ),
+                        maxLines = 5,
                     )
                 }
-                Spacer(modifier = Modifier.height(24.dp))
 
-                Text(text = "线程数", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.chat_settings_desc_n_threads),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                Slider(
-                    value = nThreads.toFloat(),
-                    onValueChange = { nThreads = it.toInt() },
-                    valueRange = 0.0f..(totalThreads).toFloat(),
-                    steps = totalThreads,
-                )
-                Text(text = "$nThreads", style = MaterialTheme.typography.labelSmall)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                GpuLayersSetting(
-                    enableCpuInference = enableCpuInference,
-                    onEnableCpuInferenceChange = { enableCpuInference = it },
-                    nGpuLayers = nGpuLayers,
-                    onNGpuLayersChange = { nGpuLayers = it },
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Checkbox(checked = useMmap, onCheckedChange = { useMmap = it })
-                    Column {
-                        Text(text = "使用 mmap", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text =
-                                "禁用内存映射 (mmap)：可能减少页换出、在低内存设备上更流畅，但加载更慢，并可能导致大模型无法加载。",
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Checkbox(checked = useMlock, onCheckedChange = { useMlock = it })
-                    Column {
-                        Text(text = "使用 mlock", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text =
-                                "将模型锁定在 RAM 中：速度更快，但占用更多内存，加载可能变慢。",
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(24.dp))
-
-                OutlinedButton(
-                    onClick = {
-                        systemPrompt = globalSettings.systemPrompt
-                        minP = globalSettings.minP
-                        temperature = globalSettings.temperature
-                        contextSize = globalSettings.contextSize
-                        nThreads = globalSettings.nThreads
-                        useMmap = globalSettings.useMmap
-                        useMlock = globalSettings.useMlock
-                        nGpuLayers = globalSettings.nGpuLayers
-                        enableCpuInference = globalSettings.enableCpuInference
-                        takeContextSizeFromModel = false
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.chat_settings_reset_to_global_toast),
-                            Toast.LENGTH_SHORT,
-                        )
-                            .show()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                SettingsSection(
+                    title = stringResource(R.string.chat_settings_section_performance),
+                    icon = FeatherIcons.Cpu,
                 ) {
-                    Text(stringResource(R.string.chat_settings_reset_to_global))
+                    SettingsSliderRow(
+                        title = "线程数",
+                        value = nThreads.toFloat(),
+                        valueRange = 0.0f..totalThreads.toFloat(),
+                        valueText = "$nThreads",
+                        onValueChange = { nThreads = it.toInt() },
+                        description = stringResource(R.string.chat_settings_desc_n_threads),
+                        steps = totalThreads,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    GpuLayersSetting(
+                        enableCpuInference = enableCpuInference,
+                        onEnableCpuInferenceChange = { enableCpuInference = it },
+                        nGpuLayers = nGpuLayers,
+                        onNGpuLayersChange = { nGpuLayers = it },
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    SettingsSwitchRow(
+                        title = "使用 mmap",
+                        checked = useMmap,
+                        onCheckedChange = { useMmap = it },
+                        description =
+                            "禁用内存映射 (mmap)：可能减少页换出、在低内存设备上更流畅，但加载更慢，并可能导致大模型无法加载。",
+                    )
+                    SettingsSwitchRow(
+                        title = "使用 mlock",
+                        checked = useMlock,
+                        onCheckedChange = { useMlock = it },
+                        description = "将模型锁定在 RAM 中：速度更快，但占用更多内存，加载可能变慢。",
+                    )
                 }
-                Spacer(modifier = Modifier.height(24.dp))
+
+                SettingsSection(
+                    title = stringResource(R.string.chat_settings_section_actions),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            systemPrompt = globalSettings.systemPrompt
+                            minP = globalSettings.minP
+                            temperature = globalSettings.temperature
+                            contextSize = globalSettings.contextSize
+                            nThreads = globalSettings.nThreads
+                            useMmap = globalSettings.useMmap
+                            useMlock = globalSettings.useMlock
+                            nGpuLayers = globalSettings.nGpuLayers
+                            enableCpuInference = globalSettings.enableCpuInference
+                            takeContextSizeFromModel = false
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.chat_settings_reset_to_global_toast),
+                                Toast.LENGTH_SHORT,
+                            )
+                                .show()
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.chat_settings_reset_to_global))
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
 
@@ -555,167 +543,143 @@ fun GlobalChatSettingsScreen(
             Column(
                 modifier =
                     Modifier
-                        .background(MaterialTheme.colorScheme.surface)
+                        .background(MaterialTheme.colorScheme.background)
                         .fillMaxSize()
-                        .padding(horizontal = 16.dp)
                         .padding(paddingValues)
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 8.dp),
             ) {
                 Text(
                     text = stringResource(R.string.global_chat_settings_desc),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = systemPrompt,
-                    onValueChange = { systemPrompt = it },
-                    label = { Text(stringResource(R.string.chat_settings_label_sys_prompt)) },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                    maxLines = 5,
-                    trailingIcon = {
-                        Row {
-                            IconButton(onClick = { showSystemPromptsDialog = true }) {
-                                Icon(
-                                    FeatherIcons.Search,
-                                    contentDescription = "选择系统提示词",
-                                )
+                SettingsSection(
+                    title = stringResource(R.string.chat_settings_section_prompt),
+                    icon = FeatherIcons.Type,
+                ) {
+                    OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = systemPrompt,
+                        onValueChange = { systemPrompt = it },
+                        label = { Text(stringResource(R.string.chat_settings_label_sys_prompt)) },
+                        shape = RoundedCornerShape(14.dp),
+                        keyboardOptions =
+                            KeyboardOptions.Default.copy(
+                                capitalization = KeyboardCapitalization.Sentences,
+                            ),
+                        maxLines = 5,
+                        trailingIcon = {
+                            Row {
+                                IconButton(onClick = { showSystemPromptsDialog = true }) {
+                                    Icon(
+                                        FeatherIcons.Search,
+                                        contentDescription = "选择系统提示词",
+                                    )
+                                }
+                                IconButton(onClick = { showAddSystemPromptDialog = true }) {
+                                    Icon(FeatherIcons.Plus, contentDescription = "添加系统提示词")
+                                }
                             }
-                            IconButton(onClick = { showAddSystemPromptDialog = true }) {
-                                Icon(FeatherIcons.Plus, contentDescription = "添加系统提示词")
-                            }
-                        }
-                    },
-                )
+                        },
+                    )
+                }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.chat_settings_label_minp),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.chat_settings_desc_minp),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                Slider(
-                    value = minP,
-                    onValueChange = { minP = it },
-                    valueRange = 0.0f..1.0f,
-                    steps = 100,
-                )
-                Text(text = "%.2f".format(minP), style = MaterialTheme.typography.labelSmall)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.chat_settings_label_temp),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.chat_settings_desc_temp),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                Slider(
-                    value = temperature,
-                    onValueChange = { temperature = it },
-                    valueRange = 0.0f..5.0f,
-                    steps = 50,
-                )
-                Text(text = "%.1f".format(temperature), style = MaterialTheme.typography.labelSmall)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    stringResource(R.string.chat_settings_label_ctx_size),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.chat_settings_desc_ctx_length),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                TextField(
-                    modifier = Modifier.fillMaxWidth(),
-                    value = contextSize.toString(),
-                    onValueChange = {
-                        contextSize =
-                            if (it.isNotEmpty()) {
-                                it.toIntOrNull() ?: 0
+                SettingsSection(
+                    title = stringResource(R.string.chat_settings_section_sampling),
+                    icon = FeatherIcons.Zap,
+                ) {
+                    SettingsSliderRow(
+                        title = stringResource(R.string.chat_settings_label_minp),
+                        value = minP,
+                        valueRange = 0.0f..1.0f,
+                        valueText = "%.2f".format(minP),
+                        onValueChange = { minP = it },
+                        description = stringResource(R.string.chat_settings_desc_minp),
+                        steps = 100,
+                    )
+                    SettingsSliderRow(
+                        title = stringResource(R.string.chat_settings_label_temp),
+                        value = temperature,
+                        valueRange = 0.0f..5.0f,
+                        valueText = "%.1f".format(temperature),
+                        onValueChange = { temperature = it },
+                        description = stringResource(R.string.chat_settings_desc_temp),
+                        steps = 50,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        modifier = Modifier.fillMaxWidth(),
+                        value = contextSize.toString(),
+                        onValueChange = {
+                            contextSize =
+                                if (it.isNotEmpty()) {
+                                    it.toIntOrNull() ?: 0
+                                } else {
+                                    0
+                                }
+                        },
+                        isError = contextSize == 0,
+                        shape = RoundedCornerShape(14.dp),
+                        label = {
+                            if (contextSize == 0) {
+                                Text(stringResource(R.string.chat_settings_err_min_ctx_size))
                             } else {
-                                0
+                                Text(stringResource(R.string.chat_settings_title_num_tokens))
                             }
-                    },
-                    isError = contextSize == 0,
-                    label = {
-                        if (contextSize == 0) {
-                            Text(stringResource(R.string.chat_settings_err_min_ctx_size))
-                        } else {
-                            Text(stringResource(R.string.chat_settings_title_num_tokens))
-                        }
-                    },
-                    keyboardOptions =
-                        KeyboardOptions.Default.copy(
-                            keyboardType = KeyboardType.Number,
-                            capitalization = KeyboardCapitalization.Sentences,
-                        ),
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(text = "线程数", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.chat_settings_desc_n_threads),
-                    style = MaterialTheme.typography.labelSmall,
-                )
-                Slider(
-                    value = nThreads.toFloat(),
-                    onValueChange = { nThreads = it.toInt() },
-                    valueRange = 0.0f..(totalThreads).toFloat(),
-                    steps = totalThreads,
-                )
-                Text(text = "$nThreads", style = MaterialTheme.typography.labelSmall)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                GpuLayersSetting(
-                    enableCpuInference = enableCpuInference,
-                    onEnableCpuInferenceChange = { enableCpuInference = it },
-                    nGpuLayers = nGpuLayers,
-                    onNGpuLayersChange = { nGpuLayers = it },
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Checkbox(checked = useMmap, onCheckedChange = { useMmap = it })
-                    Column {
-                        Text(text = "使用 mmap", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text =
-                                "禁用内存映射 (mmap)：可能减少页换出、在低内存设备上更流畅，但加载更慢，并可能导致大模型无法加载。",
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
+                        },
+                        keyboardOptions =
+                            KeyboardOptions.Default.copy(
+                                keyboardType = KeyboardType.Number,
+                                capitalization = KeyboardCapitalization.Sentences,
+                            ),
+                    )
+                    Text(
+                        text = stringResource(R.string.chat_settings_desc_ctx_length),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                    )
                 }
-                Spacer(modifier = Modifier.height(24.dp))
 
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Checkbox(checked = useMlock, onCheckedChange = { useMlock = it })
-                    Column {
-                        Text(text = "使用 mlock", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text =
-                                "将模型锁定在 RAM 中：速度更快，但占用更多内存，加载可能变慢。",
-                            style = MaterialTheme.typography.labelSmall,
-                        )
-                    }
+                SettingsSection(
+                    title = stringResource(R.string.chat_settings_section_performance),
+                    icon = FeatherIcons.Cpu,
+                ) {
+                    SettingsSliderRow(
+                        title = "线程数",
+                        value = nThreads.toFloat(),
+                        valueRange = 0.0f..totalThreads.toFloat(),
+                        valueText = "$nThreads",
+                        onValueChange = { nThreads = it.toInt() },
+                        description = stringResource(R.string.chat_settings_desc_n_threads),
+                        steps = totalThreads,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    GpuLayersSetting(
+                        enableCpuInference = enableCpuInference,
+                        onEnableCpuInferenceChange = { enableCpuInference = it },
+                        nGpuLayers = nGpuLayers,
+                        onNGpuLayersChange = { nGpuLayers = it },
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    SettingsSwitchRow(
+                        title = "使用 mmap",
+                        checked = useMmap,
+                        onCheckedChange = { useMmap = it },
+                        description =
+                            "禁用内存映射 (mmap)：可能减少页换出、在低内存设备上更流畅，但加载更慢，并可能导致大模型无法加载。",
+                    )
+                    SettingsSwitchRow(
+                        title = "使用 mlock",
+                        checked = useMlock,
+                        onCheckedChange = { useMlock = it },
+                        description = "将模型锁定在 RAM 中：速度更快，但占用更多内存，加载可能变慢。",
+                    )
                 }
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
 
@@ -831,22 +795,12 @@ private fun GpuLayersSetting(
         }
     }
 
-    Row(modifier = Modifier.fillMaxWidth()) {
-        Checkbox(
-            checked = enableCpuInference,
-            onCheckedChange = onEnableCpuInferenceChange,
-        )
-        Column {
-            Text(
-                text = stringResource(R.string.chat_settings_label_enable_cpu_inference),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.chat_settings_desc_enable_cpu_inference),
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-    }
+    SettingsSwitchRow(
+        title = stringResource(R.string.chat_settings_label_enable_cpu_inference),
+        description = stringResource(R.string.chat_settings_desc_enable_cpu_inference),
+        checked = enableCpuInference,
+        onCheckedChange = onEnableCpuInferenceChange,
+    )
 
     if (!enableCpuInference) {
         Spacer(modifier = Modifier.height(16.dp))

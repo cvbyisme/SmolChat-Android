@@ -45,6 +45,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -136,6 +137,7 @@ fun DrawerUI(
     onCloseDrawer: () -> Unit,
     onEvent: (ChatScreenUIEvent) -> Unit,
     onGlobalSettingsClick: () -> Unit = {},
+    onAppearanceSettingsClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     ModalDrawerSheet(modifier = Modifier.fillMaxHeight()) {
@@ -203,6 +205,10 @@ fun DrawerUI(
                     onCloseDrawer()
                     onGlobalSettingsClick()
                 },
+                onAppearanceSettingsClick = {
+                    onCloseDrawer()
+                    onAppearanceSettingsClick()
+                },
                 onItemClick = {
                     onEvent(ChatScreenUIEvent.ChatEvents.SwitchChat(it))
                     onCloseDrawer()
@@ -233,6 +239,7 @@ private fun ChatsAndFoldersList(
     onManageASRClick: () -> Unit,
     onManageServerClick: () -> Unit,
     onGlobalSettingsClick: () -> Unit,
+    onAppearanceSettingsClick: () -> Unit,
     onItemClick: (Chat) -> Unit,
     onDeleteFolderClick: (Folder) -> Unit,
     onDeleteFolderWithChatsClick: (Folder) -> Unit,
@@ -247,6 +254,12 @@ private fun ChatsAndFoldersList(
                 icon = { Icon(FeatherIcons.Settings, contentDescription = null) },
                 selected = false,
                 onClick = onGlobalSettingsClick,
+            )
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.chat_drawer_appearance_settings)) },
+                icon = { Icon(Icons.Default.Palette, contentDescription = null) },
+                selected = false,
+                onClick = onAppearanceSettingsClick,
             )
             NavigationDrawerItem(
                 label = { Text(stringResource(R.string.chat_drawer_manage_tasks)) },
