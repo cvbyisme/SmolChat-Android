@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-    namespace = "io.shubham0204.smollmandroid"
+    namespace = "com.cvby.chat"
     compileSdk {
         version =
             release(37) {
@@ -18,7 +18,7 @@ android {
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
-        applicationId = "io.shubham0204.smollmandroid"
+        applicationId = "com.cvby.chat"
         minSdk = 26
         targetSdk = 36
         versionCode = 17
@@ -29,10 +29,19 @@ android {
 
     signingConfigs {
         create("release") {
-            storeFile = file("../keystore.jks")
-            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
-            keyAlias = System.getenv("RELEASE_KEYSTORE_ALIAS")
-            keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            // The keystore is optional: when it (or its credentials) is absent,
+            // the release build falls back to the debug signing config so that
+            // a fork can always produce an installable APK.
+            val ksFile = rootProject.file("keystore.jks")
+            val ksPassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            val ksAlias = System.getenv("RELEASE_KEYSTORE_ALIAS")
+            val keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            if (ksFile.exists() && !ksPassword.isNullOrBlank() && !ksAlias.isNullOrBlank() && !keyPassword.isNullOrBlank()) {
+                storeFile = ksFile
+                storePassword = ksPassword
+                keyAlias = ksAlias
+                this.keyPassword = keyPassword
+            }
         }
     }
 
@@ -49,7 +58,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig =
+                if (signingConfigs.getByName("release").storeFile != null) {
+                    signingConfigs.getByName("release")
+                } else {
+                    signingConfigs.getByName("debug")
+                }
         }
     }
 
