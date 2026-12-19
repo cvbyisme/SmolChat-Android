@@ -239,7 +239,7 @@ private fun ChatsAndFoldersList(
     onManageASRClick: () -> Unit,
     onManageServerClick: () -> Unit,
     onGlobalSettingsClick: () -> Unit,
-    onAppearanceSettingsClick: () -> Unit,
+    onAppearanceSettingsClick: () -> Unit = {},
     onItemClick: (Chat) -> Unit,
     onDeleteFolderClick: (Folder) -> Unit,
     onDeleteFolderWithChatsClick: (Folder) -> Unit,
