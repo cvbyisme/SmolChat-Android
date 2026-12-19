@@ -178,7 +178,6 @@ fun EditChatSettingsScreen(
     var contextSize by remember { mutableIntStateOf(settings.contextSize) }
     var nThreads by remember { mutableIntStateOf(settings.nThreads) }
     var takeContextSizeFromModel by remember { mutableStateOf(false) }
-    var chatTemplate by remember { mutableStateOf(settings.chatTemplate) }
     var useMmap by remember { mutableStateOf(settings.useMmap) }
     var useMlock by remember { mutableStateOf(settings.useMlock) }
     var nGpuLayers by remember { mutableIntStateOf(settings.nGpuLayers) }
@@ -499,6 +498,7 @@ fun GlobalChatSettingsScreen(
     onBackClicked: () -> Unit,
 ) {
     var systemPrompt by remember { mutableStateOf(settings.systemPrompt) }
+    var chatTemplate by remember { mutableStateOf(settings.chatTemplate) }
     var minP by remember { mutableFloatStateOf(settings.minP) }
     var temperature by remember { mutableFloatStateOf(settings.temperature) }
     var contextSize by remember { mutableIntStateOf(settings.contextSize) }
