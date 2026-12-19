@@ -235,4 +235,15 @@
     <string name="chat_settings_section_performance">性能与内存</string>
     <string name="chat_settings_section_actions">其他</string>
     <string name="chat_settings_section_basic_desc">会话名称、颜色与分类</string>
+    <string name="chat_template_title">会话模板</string>
+    <string name="chat_template_desc_default">使用模型自带的对话模板(来自 GGUF 文件)</string>
+    <string name="chat_template_desc_custom">使用自定义对话模板</string>
+    <string name="chat_template_preview">预览</string>
+    <string name="chat_template_edit">编辑</string>
+    <string name="chat_template_reset">恢复默认</string>
+    <string name="chat_template_stats">共 %1$d 行 · %2$d 个字符</string>
+    <string name="chat_template_viewer_title">会话模板内容</string>
+    <string name="chat_template_editor_title">编辑会话模板</string>
+    <string name="chat_template_editor_hint">留空表示使用模型自带模板,内容为 Jinja2 模板(含 {{ }} 或 {% %})</string>
+    <string name="chat_template_updated">会话模板已更新</string>
 </resources>

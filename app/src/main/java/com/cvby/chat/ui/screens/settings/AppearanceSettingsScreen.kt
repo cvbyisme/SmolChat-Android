@@ -45,12 +45,12 @@ import com.cvby.chat.data.THEME_MODE_SYSTEM
 import com.cvby.chat.ui.components.SettingsSection
 import com.cvby.chat.ui.components.SettingsSliderRow
 import com.cvby.chat.ui.components.SettingsSwitchRow
-import org.koin.androidx.compose.koinInject
+import org.koin.core.context.GlobalContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceSettingsScreen(onBackClicked: () -> Unit) {
-    val store: SharedPrefStore = koinInject()
+    val store: SharedPrefStore = remember { GlobalContext.get().get<SharedPrefStore>() }
     val context = LocalContext.current
 
     var themeMode by remember { mutableStateOf(Appearance.settings.themeMode) }

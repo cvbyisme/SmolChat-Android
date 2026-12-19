@@ -20,6 +20,11 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +48,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -183,6 +189,7 @@ fun EditChatSettingsScreen(
 
     SmolLMAndroidTheme {
         Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 TopAppBar(
                     title = { AppBarTitleText(stringResource(R.string.edit_chat_screen_title)) },
@@ -365,17 +372,9 @@ fun EditChatSettingsScreen(
                         },
                     )
                     Spacer(modifier = Modifier.height(10.dp))
-                    OutlinedTextField(
-                        modifier = Modifier.fillMaxWidth(),
-                        value = chatTemplate,
-                        onValueChange = { chatTemplate = it },
-                        label = { Text("会话模板") },
-                        shape = RoundedCornerShape(14.dp),
-                        keyboardOptions =
-                            KeyboardOptions.Default.copy(
-                                capitalization = KeyboardCapitalization.Sentences,
-                            ),
-                        maxLines = 5,
+                    ChatTemplateCard(
+                        chatTemplate = chatTemplate,
+                        onChatTemplateChange = { chatTemplate = it },
                     )
                 }
 
@@ -411,7 +410,7 @@ fun EditChatSettingsScreen(
                         title = "使用 mlock",
                         checked = useMlock,
                         onCheckedChange = { useMlock = it },
-                        description = "将模型锁定在 RAM 中：速度更快，但占用更多内存，加载可能变慢。",
+                        description = "将模型锁定在 RAM 中：速度更快，但占用更多内存，加载可能变慢。若系统不允许锁定大量内存，将自动回退为普通加载方式。",
                     )
                 }
 
@@ -497,6 +496,7 @@ fun GlobalChatSettingsScreen(
 
     SmolLMAndroidTheme {
         Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 TopAppBar(
                     title = {
@@ -676,7 +676,7 @@ fun GlobalChatSettingsScreen(
                         title = "使用 mlock",
                         checked = useMlock,
                         onCheckedChange = { useMlock = it },
-                        description = "将模型锁定在 RAM 中：速度更快，但占用更多内存，加载可能变慢。",
+                        description = "将模型锁定在 RAM 中：速度更快，但占用更多内存，加载可能变慢。若系统不允许锁定大量内存，将自动回退为普通加载方式。",
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -833,6 +833,155 @@ private fun GpuLayersSetting(
                 }
             },
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+        )
+    }
+}
+
+
+@Composable
+private fun ChatTemplateCard(
+    chatTemplate: String,
+    onChatTemplateChange: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    var showViewer by remember { mutableStateOf(false) }
+    var showEditor by remember { mutableStateOf(false) }
+    val isCustom = chatTemplate.isNotBlank()
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = stringResource(R.string.chat_template_title),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text =
+                    stringResource(
+                        if (isCustom) R.string.chat_template_desc_custom
+                        else R.string.chat_template_desc_default,
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            if (isCustom) {
+                Text(
+                    text =
+                        stringResource(
+                            R.string.chat_template_stats,
+                            chatTemplate.lines().size,
+                            chatTemplate.length,
+                        ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (isCustom) {
+                    TextButton(onClick = { showViewer = true }) {
+                        Text(stringResource(R.string.chat_template_preview))
+                    }
+                }
+                TextButton(onClick = { showEditor = true }) {
+                    Text(stringResource(R.string.chat_template_edit))
+                }
+                if (isCustom) {
+                    TextButton(
+                        onClick = {
+                            onChatTemplateChange("")
+                            Toast.makeText(
+                                    context,
+                                    context.getString(R.string.chat_template_updated),
+                                    Toast.LENGTH_SHORT,
+                                )
+                                .show()
+                        },
+                    ) {
+                        Text(stringResource(R.string.chat_template_reset))
+                    }
+                }
+            }
+        }
+    }
+
+    if (showViewer) {
+        AlertDialog(
+            onDismissRequest = { showViewer = false },
+            title = { Text(stringResource(R.string.chat_template_viewer_title)) },
+            text = {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                ) {
+                    Text(
+                        text = chatTemplate,
+                        style =
+                            MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
+                            ),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 360.dp)
+                                .verticalScroll(rememberScrollState())
+                                .padding(12.dp),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showViewer = false }) {
+                    Text(stringResource(R.string.dialog_ctx_usage_close))
+                }
+            },
+        )
+    }
+
+    if (showEditor) {
+        var draft by remember { mutableStateOf(chatTemplate) }
+        AlertDialog(
+            onDismissRequest = { showEditor = false },
+            title = { Text(stringResource(R.string.chat_template_editor_title)) },
+            text = {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 160.dp, max = 320.dp),
+                    textStyle =
+                        MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                    placeholder = { Text(stringResource(R.string.chat_template_editor_hint)) },
+                    shape = RoundedCornerShape(12.dp),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onChatTemplateChange(draft)
+                        showEditor = false
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.chat_template_updated),
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    },
+                ) {
+                    Text(stringResource(R.string.dialog_edit_folder_button_text))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditor = false }) {
+                    Text(stringResource(R.string.dialog_neg_cancel))
+                }
+            },
         )
     }
 }

@@ -3,6 +3,7 @@
 #include <cstring>
 #include <iomanip>
 #include <iostream>
+#include <sys/resource.h>
 
 #define TAG "[SmolLMAndroid-Cpp]"
 #define LOGi(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
@@ -42,6 +43,34 @@ LLMInference::loadModel(const char *model_path, float minP, float temperature, b
     } else {
         model_params.n_gpu_layers = nGpuLayers;
     }
+    // Android apps are normally not allowed to lock large memory regions (RLIMIT_MEMLOCK is
+    // usually 64 KB), so llama.cpp's mlock path fails or even aborts. Probe the limit first and
+    // silently fall back to a plain mmap load when mlock is not usable.
+    if (useMlock) {
+        struct rlimit memlockLimit {};
+        bool          mlockUsable = false;
+        if (getrlimit(RLIMIT_MEMLOCK, &memlockLimit) == 0) {
+            if (memlockLimit.rlim_max == RLIM_INFINITY) {
+                mlockUsable = true;
+            } else {
+                // try to raise the soft limit up to the hard limit first
+                struct rlimit raised = memlockLimit;
+                raised.rlim_cur    = memlockLimit.rlim_max;
+                setrlimit(RLIMIT_MEMLOCK, &raised);
+                if (getrlimit(RLIMIT_MEMLOCK, &memlockLimit) == 0) {
+                    mlockUsable = memlockLimit.rlim_cur >= (512ULL * 1024ULL * 1024ULL);
+                }
+            }
+        }
+        if (!mlockUsable) {
+            LOGe("mlock requested but RLIMIT_MEMLOCK is too small (cur=%llu, max=%llu), "
+                 "falling back to a non-locked load",
+                 (unsigned long long) memlockLimit.rlim_cur,
+                 (unsigned long long) memlockLimit.rlim_max);
+            useMlock = false;
+        }
+    }
+
     if (useMmap && useMlock) {
         model_params.load_mode = LLAMA_LOAD_MODE_MMAP_MLOCK;
     } else if (useMmap) {
@@ -52,6 +81,13 @@ LLMInference::loadModel(const char *model_path, float minP, float temperature, b
         model_params.load_mode = LLAMA_LOAD_MODE_NONE;
     }
     _model = llama_model_load_from_file(model_path, model_params);
+    if (!_model && (useMlock || useMmap)) {
+        // Retry with the most conservative load mode before giving up, so that a failed
+        // mmap/mlock attempt never turns into a hard error.
+        LOGe("model load failed (mmap=%d, mlock=%d), retrying with LOAD_MODE_NONE", useMmap, useMlock);
+        model_params.load_mode = LLAMA_LOAD_MODE_NONE;
+        _model                 = llama_model_load_from_file(model_path, model_params);
+    }
     if (!_model) {
         LOGe("failed to load model from %s", model_path);
         throw std::runtime_error("loadModel() failed");
@@ -166,6 +202,9 @@ LLMInference::startCompletion(const char *query) {
     // If Jinja fails (e.g. unsupported filters like lstrip), fall back to legacy rendering.
     inputs.use_jinja = true;
     inputs.chat_template_kwargs["tools"] = "[]";
+    // Reasoning ("thinking") models such as Qwen3 / Qwen3.5 check this kwarg in their Jinja
+    // template. Disabling it keeps the model from emitting a "Thinking Process:" block at all.
+    inputs.chat_template_kwargs["enable_thinking"] = "false";
 
     std::string prompt;
     bool usedJinja = true;

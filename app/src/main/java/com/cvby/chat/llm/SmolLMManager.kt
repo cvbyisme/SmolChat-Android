@@ -86,7 +86,20 @@ class SmolLMManager(private val appDB: AppDB) {
                 this.chat = chat
                 modelInitJob = CoroutineScope(Dispatchers.Default).launch {
                     try {
-                        instance.load(modelPath, params)
+                        try {
+                            instance.load(modelPath, params)
+                        } catch (e: Exception) {
+                            // mlock is not usable on most Android devices: fall back once and
+                            // keep the app alive instead of crashing / failing forever.
+                            if (params.useMlock) {
+                                LOGD(
+                                    "Loading with mlock failed (${e.message}), retrying without mlock",
+                                )
+                                instance.load(modelPath, params.copy(useMlock = false))
+                            } else {
+                                throw e
+                            }
+                        }
                         LOGD("Model loaded")
 
                         if (chat.systemPrompt.isNotEmpty()) {

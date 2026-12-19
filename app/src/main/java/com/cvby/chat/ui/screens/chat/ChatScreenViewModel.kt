@@ -71,12 +71,50 @@ private val thinkBlockRegex = Regex("<think>.*?</think>", RegexOption.DOT_MATCHE
 private val openThinkBlockRegex = Regex("<think>[\\s\\S]*$", RegexOption.DOT_MATCHES_ALL)
 private val legacyThinkHtmlRegex = Regex("<blockquote><i><h6>[\\s\\S]*?</i></h6></blockquote>")
 
+private val thinkingProcessHeaderRegex =
+    Regex("^\\s*thinking\\s+process\\s*:\\s*$", RegexOption.IGNORE_CASE)
+private val numberedStepRegex = Regex("^\\d+[.)]\\s*")
+private val bulletStepRegex = Regex("^[-*\u2022]\\s*")
+
+/**
+ * Some reasoning models (Qwen3.5 and friends) don't wrap their reasoning in `` tags but
+ * start the message with a plain `Thinking Process:` block followed by numbered steps.
+ * This drops that leading block and keeps only the answer. When no clear answer follows
+ * (e.g. the model was cut off mid-reasoning) the text is left untouched.
+ */
+internal fun String.stripThinkingProcess(): String {
+    val lines = this.lines()
+    val headerIndex = lines.indexOfFirst { thinkingProcessHeaderRegex.matches(it) }
+    if (headerIndex < 0) return this
+    var i = headerIndex + 1
+    var end = i
+    while (i < lines.size) {
+        val raw = lines[i]
+        val t = raw.trim()
+        if (t.isEmpty()) {
+            i++
+            continue
+        }
+        val isListItem =
+            numberedStepRegex.containsMatchIn(t) ||
+                bulletStepRegex.containsMatchIn(t) ||
+                raw.take(1).isBlank()
+        if (!isListItem) break
+        i++
+        end = i
+    }
+    val answer = lines.subList(end, lines.size).joinToString("\n").trim()
+    return if (answer.isEmpty()) this else answer
+}
+
 // Removes the reasoning/thinking section entirely. Reasoning output is never shown to the user
 // and is never persisted, so chat history, copy and share all see only the visible answer.
 internal fun String.stripThinking(): String =
     this.replace(thinkBlockRegex, "")
         .replace(openThinkBlockRegex, "")
         .replace(legacyThinkHtmlRegex, "")
+        .trim()
+        .stripThinkingProcess()
         .trim()
 
 // Kept as an alias for pre-existing call sites that only need clipboard-safe text.
