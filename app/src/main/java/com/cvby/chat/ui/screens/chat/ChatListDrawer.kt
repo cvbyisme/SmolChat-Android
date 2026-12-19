@@ -290,7 +290,13 @@ private fun ChatsAndFoldersList(
                 )
             }
             items(chats) { chat ->
-                ChatListItem(chat, onItemClick, currentChat?.id == chat.id, onAddChatToFolder)
+                ChatListItem(
+                    chat = chat,
+                    onItemClick = onItemClick,
+                    isCurrentlySelected = currentChat?.id == chat.id,
+                    onAddChatToFolder = onAddChatToFolder,
+                    modifier = Modifier.animateItem(),
+                )
             }
         }
     }
@@ -332,11 +338,12 @@ private fun FoldersHeader(onAddFolder: (String) -> Unit) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LazyItemScope.ChatListItem(
+private fun ChatListItem(
     chat: Chat,
     onItemClick: (Chat) -> Unit,
     isCurrentlySelected: Boolean,
     onAddChatToFolder: (Long, Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     var isBeingDragged by remember(chat.id) { mutableStateOf(false) }
@@ -381,10 +388,10 @@ private fun LazyItemScope.ChatListItem(
             )
         },
         modifier =
-            Modifier.alpha(if (isBeingDragged) 0.4f else 1f)
+            modifier
+                .alpha(if (isBeingDragged) 0.4f else 1f)
                 .clip(RoundedCornerShape(28.dp))
                 .background(dropBackgroundColor)
-                .animateItem()
                 .dragAndDropSource(
                     transferData = { _ ->
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
