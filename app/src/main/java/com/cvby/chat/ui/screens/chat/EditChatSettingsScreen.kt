@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -190,7 +190,7 @@ fun EditChatSettingsScreen(
 
     SmolLMAndroidTheme {
         Scaffold(
-            contentWindowInsets = WindowInsets.systemBars,
+            contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 TopAppBar(
                     title = { AppBarTitleText(stringResource(R.string.edit_chat_screen_title)) },
@@ -498,7 +498,7 @@ fun GlobalChatSettingsScreen(
 
     SmolLMAndroidTheme {
         Scaffold(
-            contentWindowInsets = WindowInsets.systemBars,
+            contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 TopAppBar(
                     title = {
