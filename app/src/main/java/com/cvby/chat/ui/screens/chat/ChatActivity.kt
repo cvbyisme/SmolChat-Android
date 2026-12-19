@@ -97,6 +97,7 @@ import com.cvby.chat.ui.screens.chat.dialogs.CodeSnippetsListDialog
 import com.cvby.chat.ui.screens.chat.dialogs.FolderOptionsDialog
 import com.cvby.chat.ui.screens.chat.messages.MessagesList
 import com.cvby.chat.ui.screens.manage_tasks.ManageTasksActivity
+import com.cvby.chat.ui.screens.settings.AboutScreen
 import com.cvby.chat.ui.screens.settings.AppearanceSettingsScreen
 import com.cvby.chat.ui.theme.SmolLMAndroidTheme
 import kotlinx.collections.immutable.ImmutableList
@@ -123,6 +124,9 @@ private object GlobalChatSettingsRoute
 
 @Serializable
 private object AppearanceSettingsRoute
+
+@Serializable
+private object AboutRoute
 
 class ChatActivity : ComponentActivity() {
 
@@ -245,6 +249,9 @@ class ChatActivity : ComponentActivity() {
                     composable<AppearanceSettingsRoute> {
                         AppearanceSettingsScreen(onBackClicked = { navController.navigateUp() })
                     }
+                    composable<AboutRoute> {
+                        AboutScreen(onBackClicked = { navController.navigateUp() })
+                    }
                     composable<ChatRoute> {
                         val uiState by
                         viewModel.uiState.collectAsStateWithLifecycle(
@@ -264,6 +271,7 @@ class ChatActivity : ComponentActivity() {
                             onAppearanceSettingsClick = {
                                 navController.navigate(AppearanceSettingsRoute)
                             },
+                            onAboutClick = { navController.navigate(AboutRoute) },
                             onEvent = viewModel::onEvent,
                         )
                     }
@@ -322,6 +330,7 @@ fun ChatActivityScreenUI(
     onBenchmarkModelClick: () -> Unit,
     onGlobalSettingsClick: () -> Unit = {},
     onAppearanceSettingsClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
     onEvent: (ChatScreenUIEvent) -> Unit,
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -338,6 +347,7 @@ fun ChatActivityScreenUI(
                     onEvent = onEvent,
                     onGlobalSettingsClick = onGlobalSettingsClick,
                     onAppearanceSettingsClick = onAppearanceSettingsClick,
+                    onAboutClick = onAboutClick,
                 )
                 BackHandler(drawerState.isOpen) { scope.launch { drawerState.close() } }
             },

@@ -23,6 +23,8 @@ data class AppearanceSettings(
     val assistantName: String = "",
     /** Emoji/initial used as the assistant avatar inside the conversation. */
     val assistantAvatar: String = "",
+    /** Absolute path of an image used as the assistant avatar, or null for none. */
+    val assistantAvatarImage: String? = null,
 )
 
 /**

@@ -74,6 +74,7 @@ import compose.icons.feathericons.ArrowLeft
 import compose.icons.feathericons.Zap
 import compose.icons.feathericons.Type
 import compose.icons.feathericons.Sliders
+import compose.icons.feathericons.Layout
 import compose.icons.feathericons.Cpu
 import compose.icons.feathericons.Check
 import compose.icons.feathericons.Plus
@@ -171,6 +172,7 @@ fun EditChatSettingsScreen(
 ) {
     var chatName by remember { mutableStateOf(settings.name) }
     var systemPrompt by remember { mutableStateOf(settings.systemPrompt) }
+    var chatTemplate by remember { mutableStateOf(settings.chatTemplate) }
     var minP by remember { mutableFloatStateOf(settings.minP) }
     var temperature by remember { mutableFloatStateOf(settings.temperature) }
     var contextSize by remember { mutableIntStateOf(settings.contextSize) }
@@ -261,6 +263,22 @@ fun EditChatSettingsScreen(
                             KeyboardOptions.Default.copy(
                                 capitalization = KeyboardCapitalization.Words,
                             ),
+                    )
+                }
+
+                SettingsSection(
+                    title = stringResource(R.string.chat_template_title),
+                    icon = FeatherIcons.Layout,
+                ) {
+                    Text(
+                        text = stringResource(R.string.global_chat_settings_template_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                    )
+                    ChatTemplateCard(
+                        chatTemplate = chatTemplate,
+                        onChatTemplateChange = { chatTemplate = it },
                     )
                 }
 
@@ -515,6 +533,7 @@ fun GlobalChatSettingsScreen(
                                 val updatedSettings =
                                     settings.copy(
                                         systemPrompt = systemPrompt,
+                                        chatTemplate = chatTemplate,
                                         minP = minP,
                                         temperature = temperature,
                                         contextSize = contextSize,

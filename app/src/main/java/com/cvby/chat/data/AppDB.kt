@@ -180,6 +180,14 @@ class AppDB(context: Context, private val sharedPrefStore: SharedPrefStore) {
                             } else {
                                 chat.enableCpuInference
                             },
+                        chatTemplate =
+                            if (chat.chatTemplate.isBlank() ||
+                                chat.chatTemplate == oldSettings.chatTemplate
+                            ) {
+                                newSettings.chatTemplate
+                            } else {
+                                chat.chatTemplate
+                            },
                     )
                 if (updatedChat != chat) {
                     db.chatsDao().updateChat(updatedChat)

@@ -1,17 +1,23 @@
 package com.cvby.chat.ui.screens.settings
 
+import android.graphics.BitmapFactory
 import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,7 +45,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -68,6 +78,37 @@ import java.io.File
  * Copies the image picked by the user into the app's private storage, so that the wallpaper
  * keeps working after the temporary permission granted to the picked [Uri] expires.
  */
+/**
+ * Copies a picked image into the app's private storage under [subDir]. Older files in that
+ * directory are removed so that only the newest one is kept.
+ */
+private fun copyImageToAppStorage(
+    context: Context,
+    uri: Uri,
+    subDir: String,
+    prefix: String,
+): String? {
+    return try {
+        val dir = File(context.filesDir, subDir)
+        if (!dir.exists()) dir.mkdirs()
+        val target = File(dir, prefix + System.currentTimeMillis() + ".img")
+        val input = context.contentResolver.openInputStream(uri)
+        if (input == null) {
+            null
+        } else {
+            input.use { source ->
+                target.outputStream().use { sink -> source.copyTo(sink) }
+            }
+            dir.listFiles()?.forEach { file ->
+                if (file.absolutePath != target.absolutePath) file.delete()
+            }
+            target.absolutePath
+        }
+    } catch (e: Exception) {
+        null
+    }
+}
+
 private fun copyWallpaperToAppStorage(context: Context, uri: Uri): String? {
     return try {
         val dir = File(context.filesDir, "wallpapers")
@@ -113,6 +154,28 @@ fun AppearanceSettingsScreen(onBackClicked: () -> Unit) {
                     val path = withContext(Dispatchers.IO) { copyWallpaperToAppStorage(context, uri) }
                     if (path != null) {
                         apply(settings.copy(wallpaperPath = path))
+                    } else {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.appearance_wallpaper_failed),
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    }
+                }
+            }
+        }
+
+    val pickAvatarLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    val path =
+                        withContext(Dispatchers.IO) {
+                            copyImageToAppStorage(context, uri, "avatars", "avatar_")
+                        }
+                    if (path != null) {
+                        apply(settings.copy(assistantAvatarImage = path))
                     } else {
                         Toast.makeText(
                                 context,
@@ -294,6 +357,56 @@ fun AppearanceSettingsScreen(onBackClicked: () -> Unit) {
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
                 )
+
+                Text(
+                    text = stringResource(R.string.appearance_avatar_pick_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val avatarPath = settings.assistantAvatarImage
+                    if (avatarPath != null) {
+                        val bitmap =
+                            remember(avatarPath) {
+                                BitmapFactory.decodeFile(avatarPath)?.asImageBitmap()
+                            }
+                        Box(
+                            modifier =
+                                Modifier.size(48.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (bitmap != null) {
+                                Image(
+                                    bitmap = bitmap,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
+                    }
+                    FilledTonalButton(
+                        onClick = { pickAvatarLauncher.launch("image/*") },
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(stringResource(R.string.appearance_avatar_pick))
+                    }
+                    if (avatarPath != null) {
+                        OutlinedButton(
+                            onClick = { apply(settings.copy(assistantAvatarImage = null)) },
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(stringResource(R.string.appearance_avatar_remove))
+                        }
+                    }
+                }
             }
 
             SettingsSection(

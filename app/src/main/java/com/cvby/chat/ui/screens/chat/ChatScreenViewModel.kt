@@ -143,6 +143,13 @@ sealed class ChatScreenUIEvent {
 
         data class OnDeleteChat(val chat: Chat) : ChatScreenUIEvent()
 
+        data class RenameChat(val chat: Chat, val newName: String) : ChatScreenUIEvent()
+
+        data class DeleteChats(val chats: List<Chat>) : ChatScreenUIEvent()
+
+        data class MoveChatsToFolder(val chatIds: List<Long>, val folderId: Long) :
+            ChatScreenUIEvent()
+
         data class OnDeleteChatMessages(val chat: Chat) : ChatScreenUIEvent()
 
         data object NewChat : ChatScreenUIEvent()
@@ -294,7 +301,9 @@ class ChatScreenViewModel(
                     chat.temperature,
                     !chat.isTask,
                     chat.contextSize.toLong(),
-                    chat.chatTemplate.takeIf { it.isNotBlank() && ("{%" in it || "{{" in it) },
+                    chat.chatTemplate
+                        .ifBlank { _uiState.value.globalChatSettings.chatTemplate }
+                        .takeIf { it.isNotBlank() && ("{%" in it || "{{" in it) },
                     chat.nThreads,
                     chat.useMmap,
                     chat.useMlock,
@@ -495,6 +504,53 @@ class ChatScreenViewModel(
                     },
                     onNegativeButtonClick = {},
                 )
+            }
+
+            is ChatScreenUIEvent.ChatEvents.RenameChat -> {
+                val storedChat = appDB.getChat(event.chat.id)
+                appDB.updateChat(storedChat.copy(name = event.newName))
+                if (_uiState.value.chat.id == event.chat.id) {
+                    _uiState.update { it.copy(chat = it.chat.copy(name = event.newName)) }
+                }
+            }
+
+            is ChatScreenUIEvent.ChatEvents.DeleteChats -> {
+                val currentChatId = _uiState.value.chat.id
+                var deleteCurrentChat = false
+                event.chats.forEach { chat ->
+                    if (chat.id == currentChatId) deleteCurrentChat = true
+                    appDB.deleteChat(chat)
+                    appDB.deleteMessages(chat.id)
+                }
+                if (deleteCurrentChat) {
+                    stopGeneration()
+                    switchChat(appDB.loadDefaultChat())
+                }
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.chat_deleted_toast, event.chats.size),
+                        Toast.LENGTH_LONG,
+                    )
+                    .show()
+            }
+
+            is ChatScreenUIEvent.ChatEvents.MoveChatsToFolder -> {
+                event.chatIds.forEach { chatId ->
+                    val chat = appDB.getChat(chatId)
+                    if (chat.folderId != event.folderId) {
+                        appDB.updateChat(chat.copy(folderId = event.folderId))
+                    }
+                }
+                val currentChat = _uiState.value.chat
+                if (event.chatIds.contains(currentChat.id)) {
+                    _uiState.update { it.copy(chat = currentChat.copy(folderId = event.folderId)) }
+                }
+                Toast.makeText(
+                        context,
+                        context.getString(R.string.chat_moved_toast),
+                        Toast.LENGTH_SHORT,
+                    )
+                    .show()
             }
 
             is ChatScreenUIEvent.ChatEvents.OnDeleteChatMessages -> {

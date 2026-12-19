@@ -24,7 +24,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.draganddrop.dragAndDropSource
@@ -36,6 +39,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,8 +50,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +68,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -138,6 +149,7 @@ fun DrawerUI(
     onEvent: (ChatScreenUIEvent) -> Unit,
     onGlobalSettingsClick: () -> Unit = {},
     onAppearanceSettingsClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
     ModalDrawerSheet(modifier = Modifier.fillMaxHeight().width(304.dp)) {
@@ -224,6 +236,18 @@ fun DrawerUI(
                 },
                 onUpdateFolder = { onEvent(ChatScreenUIEvent.FolderEvents.UpdateFolder(it)) },
                 onAddFolder = { onEvent(ChatScreenUIEvent.FolderEvents.AddFolder(it)) },
+                onRenameChat = { chat, newName ->
+                    onEvent(ChatScreenUIEvent.ChatEvents.RenameChat(chat, newName))
+                },
+                onDeleteChats = { chats -> onEvent(ChatScreenUIEvent.ChatEvents.DeleteChats(chats)) },
+                onMoveChatsToFolder = { chatIds, folderId ->
+                    onEvent(ChatScreenUIEvent.ChatEvents.MoveChatsToFolder(chatIds, folderId))
+                },
+                onAboutClick = {
+                    onCloseDrawer()
+                    onAboutClick()
+                },
+                modifier = Modifier.weight(1f),
             )
         }
         AppAlertDialog()
@@ -240,14 +264,53 @@ private fun ChatsAndFoldersList(
     onManageServerClick: () -> Unit,
     onGlobalSettingsClick: () -> Unit,
     onAppearanceSettingsClick: () -> Unit = {},
+    onAboutClick: () -> Unit = {},
     onItemClick: (Chat) -> Unit,
     onDeleteFolderClick: (Folder) -> Unit,
     onDeleteFolderWithChatsClick: (Folder) -> Unit,
     onUpdateFolder: (Folder) -> Unit,
     onAddFolder: (String) -> Unit,
     onAddChatToFolder: (Long, Long) -> Unit,
+    onRenameChat: (Chat, String) -> Unit = { _, _ -> },
+    onDeleteChats: (List<Chat>) -> Unit = {},
+    onMoveChatsToFolder: (List<Long>, Long) -> Unit = { _, _ -> },
+    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = Modifier.fillMaxHeight()) {
+    val context = LocalContext.current
+
+    // Long-pressing any chat enters selection mode, where several chats can be operated at once.
+    var selectedIds by remember { mutableStateOf(setOf<Long>()) }
+    var chatToRename by remember { mutableStateOf<Chat?>(null) }
+    var showMoveDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
+
+    val selectionMode = selectedIds.isNotEmpty()
+    val selectedChats = chats.filter { it.id in selectedIds }
+
+    val clearSelection = {
+        selectedIds = emptySet()
+        showMoveDialog = false
+        showDeleteDialog = false
+    }
+
+    LaunchedEffect(chatToRename) {
+        chatToRename?.let { chat ->
+            createTextFieldDialog(
+                dialogTitle = context.getString(R.string.chat_rename_dialog_title),
+                dialogDefaultText = chat.name,
+                dialogPlaceholder = context.getString(R.string.chat_rename_dialog_placeholder),
+                dialogButtonText = context.getString(R.string.dialog_edit_folder_button_text),
+                onButtonClick = { newName ->
+                    if (newName.isNotBlank()) {
+                        onRenameChat(chat, newName)
+                    }
+                },
+            )
+            chatToRename = null
+        }
+    }
+
+    Column(modifier = modifier) {
         Column {
             NavigationDrawerItem(
                 label = { Text(stringResource(R.string.chat_drawer_global_settings)) },
@@ -279,9 +342,15 @@ private fun ChatsAndFoldersList(
                 selected = false,
                 onClick = onManageServerClick,
             )
+            NavigationDrawerItem(
+                label = { Text(stringResource(R.string.about_title)) },
+                icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                selected = false,
+                onClick = onAboutClick,
+            )
         }
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-        LazyColumn(modifier = Modifier.fillMaxHeight()) {
+        LazyColumn(modifier = Modifier.weight(1f).fillMaxWidth()) {
             item { FoldersHeader(onAddFolder = onAddFolder) }
             items(folders) { folder ->
                 FolderListItem(
@@ -292,6 +361,14 @@ private fun ChatsAndFoldersList(
                     onDeleteFolderClick = { onDeleteFolderClick(folder) },
                     onDeleteFolderWithChatsClick = { onDeleteFolderWithChatsClick(folder) },
                     onAddChatToFolder = onAddChatToFolder,
+                    selectionMode = selectionMode,
+                    selectedIds = selectedIds,
+                    onToggleSelect = { chat ->
+                        selectedIds =
+                            if (chat.id in selectedIds) selectedIds - chat.id
+                            else selectedIds + chat.id
+                    },
+                    onLongClickSelect = { chat -> selectedIds = selectedIds + chat.id },
                 )
             }
             item {
@@ -309,7 +386,149 @@ private fun ChatsAndFoldersList(
                     isCurrentlySelected = currentChat?.id == chat.id,
                     onAddChatToFolder = onAddChatToFolder,
                     modifier = Modifier.animateItem(),
+                    selectionMode = selectionMode,
+                    isSelected = chat.id in selectedIds,
+                    onToggleSelect = { selected ->
+                        selectedIds =
+                            if (selected.id in selectedIds) selectedIds - selected.id
+                            else selectedIds + selected.id
+                    },
+                    onLongClick = { selected -> selectedIds = selectedIds + selected.id },
                 )
+            }
+        }
+        if (selectionMode) {
+            SelectionActionBar(
+                selectedCount = selectedIds.size,
+                onRename = {
+                    selectedChats.firstOrNull()?.let { chatToRename = it }
+                },
+                onMove = { showMoveDialog = true },
+                onDelete = { showDeleteDialog = true },
+                onSelectAll = { selectedIds = chats.map { it.id }.toSet() },
+                onClear = { selectedIds = emptySet() },
+            )
+        }
+    }
+
+    if (showMoveDialog) {
+        AlertDialog(
+            onDismissRequest = { showMoveDialog = false },
+            title = { Text(stringResource(R.string.chat_move_dialog_title)) },
+            text = {
+                Column(
+                    modifier =
+                        Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())
+                ) {
+                    ListItem(
+                        headlineContent = {
+                            Text(stringResource(R.string.chat_move_dialog_root))
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        modifier =
+                            Modifier.noRippleClickable {
+                                onMoveChatsToFolder(selectedIds.toList(), -1L)
+                                clearSelection()
+                            },
+                    )
+                    folders.forEach { folder ->
+                        ListItem(
+                            headlineContent = { Text(folder.name) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier =
+                                Modifier.noRippleClickable {
+                                    onMoveChatsToFolder(selectedIds.toList(), folder.id)
+                                    clearSelection()
+                                },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showMoveDialog = false }) {
+                    Text(stringResource(R.string.dialog_neg_cancel))
+                }
+            },
+        )
+    }
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.chat_batch_delete_title)) },
+            text = { Text(stringResource(R.string.chat_batch_delete_text, selectedIds.size)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteChats(selectedChats)
+                        clearSelection()
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.dialog_pos_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) {
+                    Text(stringResource(R.string.dialog_neg_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SelectionActionBar(
+    selectedCount: Int,
+    onRename: () -> Unit,
+    onMove: () -> Unit,
+    onDelete: () -> Unit,
+    onSelectAll: () -> Unit,
+    onClear: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)) {
+            Text(
+                text = stringResource(R.string.chat_selected_count, selectedCount),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (selectedCount == 1) {
+                    TextButton(onClick = onRename) {
+                        Text(stringResource(R.string.chat_select_rename))
+                    }
+                }
+                TextButton(onClick = onMove) {
+                    Text(stringResource(R.string.chat_select_move))
+                }
+                TextButton(onClick = onDelete) {
+                    Text(
+                        stringResource(R.string.chat_select_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = onSelectAll) {
+                    Text(stringResource(R.string.chat_select_all))
+                }
+                TextButton(onClick = onClear) {
+                    Text(stringResource(R.string.chat_select_cancel))
+                }
             }
         }
     }
@@ -357,10 +576,16 @@ private fun ChatListItem(
     isCurrentlySelected: Boolean,
     onAddChatToFolder: (Long, Long) -> Unit,
     modifier: Modifier = Modifier,
+    selectionMode: Boolean = false,
+    isSelected: Boolean = false,
+    onToggleSelect: (Chat) -> Unit = {},
+    onLongClick: (Chat) -> Unit = {},
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     var isBeingDragged by remember(chat.id) { mutableStateOf(false) }
     var isDragHovered by remember(chat.id) { mutableStateOf(false) }
+
+    val highlighted = isSelected || (!selectionMode && isCurrentlySelected)
 
     val dropBackgroundColor by
         animateColorAsState(
@@ -383,28 +608,19 @@ private fun ChatListItem(
             },
         )
 
-    NavigationDrawerItem(
-        label = {
-            Text(
-                if (chat.isTask) "[任务] " + chat.name else chat.name,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        },
-        selected = isCurrentlySelected,
-        onClick = { onItemClick(chat) },
-        badge = {
-            Text(
-                DateUtils.getRelativeTimeSpanString(chat.dateUsed.time).toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        },
+    Surface(
+        color =
+            if (highlighted) MaterialTheme.colorScheme.secondaryContainer
+            else Color.Transparent,
+        contentColor =
+            if (highlighted) MaterialTheme.colorScheme.onSecondaryContainer
+            else MaterialTheme.colorScheme.onSurface,
+        shape = RoundedCornerShape(28.dp),
         modifier =
             modifier
+                .fillMaxWidth()
                 .alpha(if (isBeingDragged) 0.4f else 1f)
-                .clip(RoundedCornerShape(28.dp))
-                .background(dropBackgroundColor)
+                .background(dropBackgroundColor, RoundedCornerShape(28.dp))
                 .dragAndDropSource(
                     transferData = { _ ->
                         hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -422,8 +638,37 @@ private fun ChatListItem(
                 .dragAndDropTarget(
                     shouldStartDragAndDrop = { it.mimeTypes().contains("text/plain") },
                     target = dropTarget,
+                )
+                .combinedClickable(
+                    onClick = {
+                        if (selectionMode) onToggleSelect(chat) else onItemClick(chat)
+                    },
+                    onLongClick = { onLongClick(chat) },
                 ),
-    )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (selectionMode) {
+                Checkbox(checked = isSelected, onCheckedChange = { onToggleSelect(chat) })
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+            Text(
+                text = if (chat.isTask) "[任务] " + chat.name else chat.name,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = DateUtils.getRelativeTimeSpanString(chat.dateUsed.time).toString(),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -436,6 +681,10 @@ private fun FolderListItem(
     onDeleteFolderClick: () -> Unit,
     onDeleteFolderWithChatsClick: () -> Unit,
     onAddChatToFolder: (Long, Long) -> Unit,
+    selectionMode: Boolean = false,
+    selectedIds: Set<Long> = emptySet(),
+    onToggleSelect: (Chat) -> Unit = {},
+    onLongClickSelect: (Chat) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
     var isDragHovered by remember(folder.id) { mutableStateOf(false) }
@@ -508,16 +757,19 @@ private fun FolderListItem(
                             dialogPlaceholder =
                                 context.getString(R.string.dialog_create_folder_placeholder),
                             dialogDefaultText = folder.name,
-                            dialogButtonText =
-                                context.getString(R.string.dialog_edit_folder_button_text),
+                            dialogButtonText = context.getString(R.string.dialog_edit_folder_button_text),
                             onButtonClick = { text -> onEditFolderNameClick(text) },
                         )
                     },
                     deleteFolderClick = {
                         createAlertDialog(
-                            dialogTitle = context.getString(R.string.dialog_delete_folder_title),
+                            dialogTitle =
+                                context.getString(R.string.dialog_delete_folder_title),
                             dialogText =
-                                context.getString(R.string.dialog_delete_folder_text, folder.name),
+                                context.getString(
+                                    R.string.dialog_delete_folder_text,
+                                    folder.name,
+                                ),
                             dialogPositiveButtonText =
                                 context.getString(R.string.dialog_pos_delete),
                             onPositiveButtonClick = { onDeleteFolderClick() },
@@ -564,6 +816,10 @@ private fun FolderListItem(
                         onItemClick = onChatItemClick,
                         isCurrentlySelected = false,
                         onAddChatToFolder = onAddChatToFolder,
+                        selectionMode = selectionMode,
+                        isSelected = chat.id in selectedIds,
+                        onToggleSelect = onToggleSelect,
+                        onLongClick = onLongClickSelect,
                     )
                 }
             }

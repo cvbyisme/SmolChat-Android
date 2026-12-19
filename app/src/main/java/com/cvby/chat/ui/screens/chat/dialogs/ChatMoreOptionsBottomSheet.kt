@@ -18,20 +18,38 @@ package com.cvby.chat.ui.screens.chat.dialogs
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import compose.icons.FeatherIcons
 import compose.icons.feathericons.Cpu
 import compose.icons.feathericons.Delete
@@ -62,6 +80,13 @@ private fun PreviewChatMoreOptionsBottomSheet() {
     )
 }
 
+/**
+ * Material 3 bottom sheet shown from the top-right "more" action of the chat screen.
+ *
+ * The sheet state is remembered and the sheet stays composed until its hide animation finishes,
+ * so that both the enter and the exit transition are animated instead of appearing/disappearing
+ * instantly.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatMoreOptionsBottomSheet(
@@ -85,135 +110,217 @@ fun ChatMoreOptionsBottomSheet(
             onEvent(ChatScreenUIEvent.DialogEvents.ImportChat(jsonFileUri))
         }
 
-    if (isExpanded) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var sheetVisible by remember { mutableStateOf(isExpanded) }
+
+    LaunchedEffect(isExpanded) {
+        if (isExpanded) {
+            sheetVisible = true
+        } else if (sheetVisible) {
+            // Let the sheet slide away before removing it from the composition
+            sheetState.hide()
+            sheetVisible = false
+        }
+    }
+
+    val dismiss = {
+        onEvent(ChatScreenUIEvent.DialogEvents.ToggleMoreOptionsPopup(visible = false))
+    }
+
+    if (sheetVisible) {
         ModalBottomSheet(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            onDismissRequest = {
-                onEvent(ChatScreenUIEvent.DialogEvents.ToggleMoreOptionsPopup(visible = false))
-            },
+            onDismissRequest = dismiss,
+            sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            dragHandle = { BottomSheetDefaults.DragHandle() },
+            tonalElevation = 0.dp,
         ) {
-            val scope =
-                object : EventScope {
-                    override fun onEvent(event: ChatScreenUIEvent) {
-                        onEvent(event)
-                    }
-                }
-            with(scope) {
-                BottomSheetMenuItem(
-                    icon = FeatherIcons.Settings,
-                    text = stringResource(R.string.chat_options_edit_settings),
-                ) {
-                    onEditChatSettingsClick()
-                }
-                BottomSheetMenuItem(
-                    icon = FeatherIcons.Folder,
-                    text = stringResource(R.string.chat_options_change_folder),
-                ) {
-                    onEvent(ChatScreenUIEvent.DialogEvents.ToggleChangeFolderDialog(visible = true))
-                }
-                BottomSheetMenuItem(
-                    icon = FeatherIcons.Package,
-                    text = stringResource(R.string.chat_options_change_model),
-                ) {
-                    onEvent(
-                        ChatScreenUIEvent.DialogEvents.ToggleSelectModelListDialog(visible = true),
-                    )
-                }
-                BottomSheetMenuItem(
-                    icon = FeatherIcons.Zap,
-                    text = stringResource(R.string.chat_options_benchmark_model),
-                    onClick = onBenchmarkModelClick,
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                Text(
+                    text = chat.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
                 )
-                HorizontalDivider(modifier = Modifier.fillMaxWidth())
-                BottomSheetMenuItem(
+
+                MoreOptionsSectionTitle(stringResource(R.string.chat_options_section_chat))
+                MoreOptionsItem(
+                    icon = FeatherIcons.Settings,
+                    title = stringResource(R.string.chat_options_edit_settings),
+                    onClick = {
+                        onEditChatSettingsClick()
+                        dismiss()
+                    },
+                )
+                MoreOptionsItem(
+                    icon = FeatherIcons.Folder,
+                    title = stringResource(R.string.chat_options_change_folder),
+                    onClick = {
+                        onEvent(
+                            ChatScreenUIEvent.DialogEvents.ToggleChangeFolderDialog(visible = true),
+                        )
+                        dismiss()
+                    },
+                )
+                MoreOptionsItem(
+                    icon = FeatherIcons.Package,
+                    title = stringResource(R.string.chat_options_change_model),
+                    onClick = {
+                        onEvent(
+                            ChatScreenUIEvent.DialogEvents.ToggleSelectModelListDialog(
+                                visible = true,
+                            ),
+                        )
+                        dismiss()
+                    },
+                )
+                MoreOptionsItem(
+                    icon = FeatherIcons.Zap,
+                    title = stringResource(R.string.chat_options_benchmark_model),
+                    onClick = {
+                        onBenchmarkModelClick()
+                        dismiss()
+                    },
+                )
+
+                MoreOptionsSectionTitle(stringResource(R.string.chat_options_section_context))
+                MoreOptionsItem(
                     icon = FeatherIcons.Layout,
-                    text =
+                    title = stringResource(R.string.chat_options_ctx_length_usage),
+                    supportingText =
                         stringResource(
                             R.string.dialog_ctx_usage_text,
                             chat.contextSizeConsumed,
                             chat.contextSize,
                         ),
-                    onClick = null,
                 )
-                BottomSheetMenuItem(
+                MoreOptionsItem(
                     icon = FeatherIcons.Cpu,
-                    text =
+                    title =
                         stringResource(
                             if (showRAMUsageLabel) R.string.chat_options_hide_ram
                             else R.string.chat_options_show_ram,
                         ),
-                ) {
-                    onEvent(ChatScreenUIEvent.DialogEvents.ToggleRAMUsageLabel)
-                }
-                HorizontalDivider(modifier = Modifier.fillMaxWidth())
-                BottomSheetMenuItem(
+                    onClick = {
+                        onEvent(ChatScreenUIEvent.DialogEvents.ToggleRAMUsageLabel)
+                        dismiss()
+                    },
+                )
+
+                MoreOptionsSectionTitle(stringResource(R.string.chat_options_section_data))
+                MoreOptionsItem(
                     icon = FeatherIcons.Download,
-                    text = stringResource(R.string.chat_options_import_chat),
-                ) {
-                    openChatJsonFileLauncher.launch(arrayOf("application/json"))
-                }
-                BottomSheetMenuItem(
+                    title = stringResource(R.string.chat_options_import_chat),
+                    onClick = {
+                        openChatJsonFileLauncher.launch(arrayOf("application/json"))
+                        dismiss()
+                    },
+                )
+                MoreOptionsItem(
                     icon = FeatherIcons.Upload,
-                    text = stringResource(R.string.chat_options_export_chat),
-                ) {
-                    createFileLauncher.launch(
-                        "${ImportExportChatService.getJsonFileName(chat.name)}.json",
-                    )
-                }
-                HorizontalDivider(modifier = Modifier.fillMaxWidth())
-                BottomSheetMenuItem(
+                    title = stringResource(R.string.chat_options_export_chat),
+                    onClick = {
+                        createFileLauncher.launch(
+                            "${ImportExportChatService.getJsonFileName(chat.name)}.json",
+                        )
+                        dismiss()
+                    },
+                )
+
+                MoreOptionsSectionTitle(stringResource(R.string.chat_options_section_danger))
+                MoreOptionsItem(
                     icon = FeatherIcons.Delete,
-                    text = stringResource(R.string.dialog_title_delete_chat),
+                    title = stringResource(R.string.dialog_title_delete_chat),
                     isDestructive = true,
-                ) {
-                    onEvent(ChatScreenUIEvent.ChatEvents.OnDeleteChat(chat))
-                }
-                BottomSheetMenuItem(
+                    onClick = {
+                        onEvent(ChatScreenUIEvent.ChatEvents.OnDeleteChat(chat))
+                        dismiss()
+                    },
+                )
+                MoreOptionsItem(
                     icon = FeatherIcons.XCircle,
-                    text = stringResource(R.string.chat_options_clear_messages),
+                    title = stringResource(R.string.chat_options_clear_messages),
                     isDestructive = true,
-                ) {
-                    onEvent(ChatScreenUIEvent.ChatEvents.OnDeleteChatMessages(chat))
-                }
+                    onClick = {
+                        onEvent(ChatScreenUIEvent.ChatEvents.OnDeleteChatMessages(chat))
+                        dismiss()
+                    },
+                )
             }
         }
     }
 }
 
-private interface EventScope {
-    fun onEvent(event: ChatScreenUIEvent)
+@Composable
+private fun MoreOptionsSectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 2.dp),
+    )
 }
 
 @Composable
-private fun EventScope.BottomSheetMenuItem(
+private fun MoreOptionsItem(
     icon: ImageVector,
-    text: String,
+    title: String,
+    supportingText: String? = null,
     isDestructive: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
+    val iconContainerColor =
+        if (isDestructive) MaterialTheme.colorScheme.errorContainer
+        else MaterialTheme.colorScheme.secondaryContainer
+    val iconContentColor =
+        if (isDestructive) MaterialTheme.colorScheme.onErrorContainer
+        else MaterialTheme.colorScheme.onSecondaryContainer
+
     ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = {
-            Icon(
-                icon,
-                contentDescription = text,
-                tint =
-                    if (isDestructive) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.secondary,
-            )
+            Box(
+                modifier =
+                    Modifier.size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(iconContainerColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconContentColor,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         },
         headlineContent = {
             Text(
-                text,
-                style = MaterialTheme.typography.labelMedium,
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
                 color =
                     if (isDestructive) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.onSurface,
             )
         },
-        modifier =
-            Modifier.fillMaxWidth().clickable {
-                onClick?.invoke()
-                onEvent(ChatScreenUIEvent.DialogEvents.ToggleMoreOptionsPopup(visible = false))
+        supportingContent =
+            if (supportingText != null) {
+                {
+                    Text(
+                        text = supportingText,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                null
             },
+        modifier =
+            Modifier.fillMaxWidth().then(
+                if (onClick != null) Modifier.clickable { onClick() } else Modifier
+            ),
     )
 }

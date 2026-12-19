@@ -18,6 +18,7 @@ const val KEY_GLOBAL_USE_MMAP = "global_chat_use_mmap"
 const val KEY_GLOBAL_USE_MLOCK = "global_chat_use_mlock"
 const val KEY_GLOBAL_N_GPU_LAYERS = "global_chat_n_gpu_layers"
 const val KEY_GLOBAL_ENABLE_CPU_INFERENCE = "global_chat_enable_cpu_inference"
+const val KEY_GLOBAL_CHAT_TEMPLATE = "global_chat_chat_template"
 const val KEY_HAS_SEEN_ONBOARDING = "has_seen_onboarding"
 const val KEY_APPEARANCE_THEME_MODE = "appearance_theme_mode"
 const val KEY_APPEARANCE_DYNAMIC_COLOR = "appearance_dynamic_color"
@@ -29,6 +30,7 @@ const val KEY_APPEARANCE_WALLPAPER_PATH = "appearance_wallpaper_path"
 const val KEY_APPEARANCE_WALLPAPER_DIM = "appearance_wallpaper_dim"
 const val KEY_APPEARANCE_ASSISTANT_NAME = "appearance_assistant_name"
 const val KEY_APPEARANCE_ASSISTANT_AVATAR = "appearance_assistant_avatar"
+const val KEY_APPEARANCE_ASSISTANT_AVATAR_IMAGE = "appearance_assistant_avatar_image"
 
 const val DEFAULT_GLOBAL_SYSTEM_PROMPT = "You are a helpful assistant."
 const val DEFAULT_GLOBAL_MIN_P = 0.1f
@@ -51,6 +53,8 @@ data class GlobalChatSettings(
     val useMlock: Boolean = DEFAULT_GLOBAL_USE_MLOCK,
     val nGpuLayers: Int = DEFAULT_GLOBAL_N_GPU_LAYERS,
     val enableCpuInference: Boolean = DEFAULT_GLOBAL_ENABLE_CPU_INFERENCE,
+    /** Fallback chat template used by chats that do not override it. Empty = model template. */
+    val chatTemplate: String = "",
 )
 
 @Single
@@ -103,6 +107,7 @@ class SharedPrefStore(context: Context) {
             nGpuLayers = get(KEY_GLOBAL_N_GPU_LAYERS, DEFAULT_GLOBAL_N_GPU_LAYERS),
             enableCpuInference =
                 get(KEY_GLOBAL_ENABLE_CPU_INFERENCE, DEFAULT_GLOBAL_ENABLE_CPU_INFERENCE),
+            chatTemplate = get(KEY_GLOBAL_CHAT_TEMPLATE, ""),
         )
 
     fun saveGlobalChatSettings(settings: GlobalChatSettings) {
@@ -115,6 +120,7 @@ class SharedPrefStore(context: Context) {
         put(KEY_GLOBAL_USE_MLOCK, settings.useMlock)
         put(KEY_GLOBAL_N_GPU_LAYERS, settings.nGpuLayers)
         put(KEY_GLOBAL_ENABLE_CPU_INFERENCE, settings.enableCpuInference)
+        put(KEY_GLOBAL_CHAT_TEMPLATE, settings.chatTemplate)
     }
 
     fun getAppearanceSettings(): AppearanceSettings =
@@ -130,6 +136,8 @@ class SharedPrefStore(context: Context) {
             wallpaperDim = get(KEY_APPEARANCE_WALLPAPER_DIM, 0.45f),
             assistantName = get(KEY_APPEARANCE_ASSISTANT_NAME, ""),
             assistantAvatar = get(KEY_APPEARANCE_ASSISTANT_AVATAR, ""),
+            assistantAvatarImage =
+                get(KEY_APPEARANCE_ASSISTANT_AVATAR_IMAGE, "").takeIf { it.isNotBlank() },
         )
 
     fun saveAppearanceSettings(settings: AppearanceSettings) {
@@ -143,6 +151,7 @@ class SharedPrefStore(context: Context) {
         put(KEY_APPEARANCE_WALLPAPER_DIM, settings.wallpaperDim)
         put(KEY_APPEARANCE_ASSISTANT_NAME, settings.assistantName)
         put(KEY_APPEARANCE_ASSISTANT_AVATAR, settings.assistantAvatar)
+        put(KEY_APPEARANCE_ASSISTANT_AVATAR_IMAGE, settings.assistantAvatarImage ?: "")
         Appearance.update(settings)
     }
 
