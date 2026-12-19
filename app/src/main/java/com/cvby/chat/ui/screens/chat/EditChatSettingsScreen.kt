@@ -24,7 +24,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -167,6 +167,7 @@ fun EditChatSettingsScreen(
     onDeleteSystemPrompt: (Long) -> Unit,
     onBackClicked: () -> Unit,
     globalSettings: GlobalChatSettings = GlobalChatSettings(),
+    modelChatTemplate: String = "",
 ) {
     var chatName by remember { mutableStateOf(settings.name) }
     var systemPrompt by remember { mutableStateOf(settings.systemPrompt) }
@@ -189,7 +190,7 @@ fun EditChatSettingsScreen(
 
     SmolLMAndroidTheme {
         Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
+            contentWindowInsets = WindowInsets.systemBars,
             topBar = {
                 TopAppBar(
                     title = { AppBarTitleText(stringResource(R.string.edit_chat_screen_title)) },
@@ -374,6 +375,7 @@ fun EditChatSettingsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     ChatTemplateCard(
                         chatTemplate = chatTemplate,
+                        modelChatTemplate = modelChatTemplate,
                         onChatTemplateChange = { chatTemplate = it },
                     )
                 }
@@ -496,7 +498,7 @@ fun GlobalChatSettingsScreen(
 
     SmolLMAndroidTheme {
         Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
+            contentWindowInsets = WindowInsets.systemBars,
             topBar = {
                 TopAppBar(
                     title = {
@@ -841,12 +843,17 @@ private fun GpuLayersSetting(
 @Composable
 private fun ChatTemplateCard(
     chatTemplate: String,
+    modelChatTemplate: String = "",
     onChatTemplateChange: (String) -> Unit,
 ) {
     val context = LocalContext.current
     var showViewer by remember { mutableStateOf(false) }
     var showEditor by remember { mutableStateOf(false) }
-    val isCustom = chatTemplate.isNotBlank()
+    // The template bundled inside the imported GGUF file is the default one. A chat template
+    // that is empty, or identical to the model template, is therefore treated as "default".
+    val effectiveModelTemplate = modelChatTemplate.trim()
+    val isCustom =
+        chatTemplate.isNotBlank() && chatTemplate.trim() != effectiveModelTemplate
 
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -886,7 +893,7 @@ private fun ChatTemplateCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isCustom) {
+                if (isCustom || effectiveModelTemplate.isNotBlank()) {
                     TextButton(onClick = { showViewer = true }) {
                         Text(stringResource(R.string.chat_template_preview))
                     }
@@ -897,7 +904,6 @@ private fun ChatTemplateCard(
                 if (isCustom) {
                     TextButton(
                         onClick = {
-                            onChatTemplateChange("")
                             Toast.makeText(
                                     context,
                                     context.getString(R.string.chat_template_updated),
@@ -923,7 +929,9 @@ private fun ChatTemplateCard(
                     color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 ) {
                     Text(
-                        text = chatTemplate,
+                        text =
+                            if (isCustom) chatTemplate
+                            else effectiveModelTemplate.ifBlank { chatTemplate },
                         style =
                             MaterialTheme.typography.bodySmall.copy(
                                 fontFamily = FontFamily.Monospace,
@@ -946,7 +954,12 @@ private fun ChatTemplateCard(
     }
 
     if (showEditor) {
-        var draft by remember { mutableStateOf(chatTemplate) }
+        var draft by remember {
+            mutableStateOf(
+                if (isCustom) chatTemplate
+                else effectiveModelTemplate.ifBlank { chatTemplate }
+            )
+        }
         AlertDialog(
             onDismissRequest = { showEditor = false },
             title = { Text(stringResource(R.string.chat_template_editor_title)) },

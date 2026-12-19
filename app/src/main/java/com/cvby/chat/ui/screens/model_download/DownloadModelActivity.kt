@@ -22,8 +22,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -93,8 +96,22 @@ class DownloadModelActivity : ComponentActivity() {
                         NavHost(
                     navController = navController,
                     startDestination = DownloadModelRoute,
-                    enterTransition = { fadeIn() },
-                    exitTransition = { fadeOut() },
+                    enterTransition = {
+                        slideInHorizontally(animationSpec = tween(300)) { it / 5 } +
+                            fadeIn(animationSpec = tween(220))
+                    },
+                    exitTransition = {
+                        slideOutHorizontally(animationSpec = tween(300)) { -it / 5 } +
+                            fadeOut(animationSpec = tween(220))
+                    },
+                    popEnterTransition = {
+                        slideInHorizontally(animationSpec = tween(300)) { -it / 5 } +
+                            fadeIn(animationSpec = tween(220))
+                    },
+                    popExitTransition = {
+                        slideOutHorizontally(animationSpec = tween(300)) { it / 5 } +
+                            fadeOut(animationSpec = tween(220))
+                    },
                 ) {
                     composable<ViewModelRoute>(
                         typeMap =

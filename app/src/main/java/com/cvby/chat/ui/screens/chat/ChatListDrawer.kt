@@ -140,8 +140,8 @@ fun DrawerUI(
     onAppearanceSettingsClick: () -> Unit = {},
 ) {
     val context = LocalContext.current
-    ModalDrawerSheet(modifier = Modifier.fillMaxHeight()) {
-        Column(modifier = Modifier.fillMaxHeight().padding(horizontal = 12.dp)) {
+    ModalDrawerSheet(modifier = Modifier.fillMaxHeight().width(304.dp)) {
+        Column(modifier = Modifier.fillMaxHeight().padding(horizontal = 8.dp)) {
             Text(
                 text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.titleLarge,

@@ -246,4 +246,19 @@
     <string name="chat_template_editor_title">编辑会话模板</string>
     <string name="chat_template_editor_hint">留空表示使用模型自带模板,内容为 Jinja2 模板(含 {{ }} 或 {% %})</string>
     <string name="chat_template_updated">会话模板已更新</string>
+    <string name="appearance_section_wallpaper">壁纸</string>
+    <string name="appearance_wallpaper_none">未设置壁纸,使用纯色背景</string>
+    <string name="appearance_wallpaper_set">已设置自定义壁纸</string>
+    <string name="appearance_wallpaper_pick">选择图片</string>
+    <string name="appearance_wallpaper_change">更换壁纸</string>
+    <string name="appearance_wallpaper_remove">移除壁纸</string>
+    <string name="appearance_wallpaper_dim">壁纸遮罩</string>
+    <string name="appearance_wallpaper_dim_desc">遮罩越深,消息文字越清晰</string>
+    <string name="appearance_wallpaper_failed">无法读取所选图片</string>
+    <string name="appearance_section_role">对话角色</string>
+    <string name="appearance_assistant_name">对方名称</string>
+    <string name="appearance_assistant_name_desc">显示在对方消息气泡上方,留空则不显示</string>
+    <string name="appearance_assistant_avatar">对方头像</string>
+    <string name="appearance_assistant_avatar_desc">填入一个表情符号,例如 🤖</string>
+    <string name="drawer_width_note">侧边栏</string>
 </resources>

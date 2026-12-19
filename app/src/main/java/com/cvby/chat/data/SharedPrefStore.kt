@@ -25,6 +25,10 @@ const val KEY_APPEARANCE_FONT_SCALE = "appearance_font_scale"
 const val KEY_APPEARANCE_SHOW_STATS = "appearance_show_stats"
 const val KEY_APPEARANCE_SHOW_AVATAR = "appearance_show_avatar"
 const val KEY_APPEARANCE_CODE_WRAP = "appearance_code_wrap"
+const val KEY_APPEARANCE_WALLPAPER_PATH = "appearance_wallpaper_path"
+const val KEY_APPEARANCE_WALLPAPER_DIM = "appearance_wallpaper_dim"
+const val KEY_APPEARANCE_ASSISTANT_NAME = "appearance_assistant_name"
+const val KEY_APPEARANCE_ASSISTANT_AVATAR = "appearance_assistant_avatar"
 
 const val DEFAULT_GLOBAL_SYSTEM_PROMPT = "You are a helpful assistant."
 const val DEFAULT_GLOBAL_MIN_P = 0.1f
@@ -121,6 +125,11 @@ class SharedPrefStore(context: Context) {
             showStats = get(KEY_APPEARANCE_SHOW_STATS, true),
             showAvatar = get(KEY_APPEARANCE_SHOW_AVATAR, true),
             codeWrap = get(KEY_APPEARANCE_CODE_WRAP, false),
+            wallpaperPath =
+                get(KEY_APPEARANCE_WALLPAPER_PATH, "").takeIf { it.isNotBlank() },
+            wallpaperDim = get(KEY_APPEARANCE_WALLPAPER_DIM, 0.45f),
+            assistantName = get(KEY_APPEARANCE_ASSISTANT_NAME, ""),
+            assistantAvatar = get(KEY_APPEARANCE_ASSISTANT_AVATAR, ""),
         )
 
     fun saveAppearanceSettings(settings: AppearanceSettings) {
@@ -130,6 +139,10 @@ class SharedPrefStore(context: Context) {
         put(KEY_APPEARANCE_SHOW_STATS, settings.showStats)
         put(KEY_APPEARANCE_SHOW_AVATAR, settings.showAvatar)
         put(KEY_APPEARANCE_CODE_WRAP, settings.codeWrap)
+        put(KEY_APPEARANCE_WALLPAPER_PATH, settings.wallpaperPath ?: "")
+        put(KEY_APPEARANCE_WALLPAPER_DIM, settings.wallpaperDim)
+        put(KEY_APPEARANCE_ASSISTANT_NAME, settings.assistantName)
+        put(KEY_APPEARANCE_ASSISTANT_AVATAR, settings.assistantAvatar)
         Appearance.update(settings)
     }
 

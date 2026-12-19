@@ -15,6 +15,14 @@ data class AppearanceSettings(
     val showStats: Boolean = true,
     val showAvatar: Boolean = true,
     val codeWrap: Boolean = false,
+    /** Absolute path of the user's chat wallpaper inside app storage, or null for none. */
+    val wallpaperPath: String? = null,
+    /** Scrim alpha drawn on top of the wallpaper so text stays readable. */
+    val wallpaperDim: Float = 0.45f,
+    /** Display name of the assistant (the "other party") inside the conversation. */
+    val assistantName: String = "",
+    /** Emoji/initial used as the assistant avatar inside the conversation. */
+    val assistantAvatar: String = "",
 )
 
 /**

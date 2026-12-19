@@ -37,7 +37,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,9 +76,11 @@ import compose.icons.FeatherIcons
 import compose.icons.feathericons.Menu
 import compose.icons.feathericons.MoreVertical
 import com.cvby.chat.R
+import com.cvby.chat.data.Appearance
 import com.cvby.chat.data.Chat
 import com.cvby.chat.data.Task
 import com.cvby.chat.ui.components.AppBarTitleText
+import com.cvby.chat.ui.components.ChatWallpaper
 import com.cvby.chat.ui.components.MediumLabelText
 import com.cvby.chat.ui.components.SelectModelsList
 import com.cvby.chat.ui.components.TasksList
@@ -209,6 +211,7 @@ class ChatActivity : ComponentActivity() {
                             },
                             onBackClicked = { navController.navigateUp() },
                             globalSettings = uiState.globalChatSettings,
+                            modelChatTemplate = uiState.chat.llmModel?.chatTemplate ?: "",
                         )
                     }
                     composable<GlobalChatSettingsRoute> {
@@ -342,7 +345,7 @@ fun ChatActivityScreenUI(
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = WindowInsets.safeDrawing,
+                contentWindowInsets = WindowInsets.systemBars,
                 topBar = {
                     TopAppBar(
                         colors =
@@ -354,7 +357,10 @@ fun ChatActivityScreenUI(
                         title = {
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 Text(
-                                    text = uiState.chat.name,
+                                    text =
+                                        Appearance.settings.assistantName.ifBlank {
+                                            uiState.chat.name
+                                        },
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -422,12 +428,11 @@ fun ChatActivityScreenUI(
                     )
                 },
             ) { innerPadding ->
-                Column(
-                    modifier =
-                        Modifier.padding(innerPadding)
-                            .background(MaterialTheme.colorScheme.background),
-                ) {
-                    ScreenUI(uiState, onEvent)
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    ChatWallpaper()
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        ScreenUI(uiState, onEvent)
+                    }
                 }
             }
 

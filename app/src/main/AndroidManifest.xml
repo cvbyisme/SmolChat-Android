@@ -41,7 +41,8 @@
         <activity
             android:name=".ui.screens.chat.ChatActivity"
             android:exported="true"
-            android:label="💬 LLM">
+            android:label="💬 LLM"
+            android:windowSoftInputMode="adjustResize">
 
             <!-- This intent-filter is used to receive text from other apps -->
             <!-- The received text is then sent to a new chat -->

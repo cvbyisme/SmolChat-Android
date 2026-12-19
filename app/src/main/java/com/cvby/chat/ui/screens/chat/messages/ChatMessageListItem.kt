@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import compose.icons.FeatherIcons
@@ -201,6 +202,8 @@ private fun LazyItemScope.LLMMessageListItem(
         modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.Top,
     ) {
+        val assistantAvatar = Appearance.settings.assistantAvatar.trim()
+        val assistantName = Appearance.settings.assistantName.trim()
         if (Appearance.settings.showAvatar) {
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -209,15 +212,35 @@ private fun LazyItemScope.LLMMessageListItem(
                 modifier = Modifier.size(28.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = FeatherIcons.Cpu,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                    )
+                    if (assistantAvatar.isNotEmpty()) {
+                        Text(
+                            text = assistantAvatar,
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = FeatherIcons.Cpu,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
         }
+        Column(modifier = Modifier.widthIn(max = 340.dp)) {
+            if (assistantName.isNotEmpty()) {
+                Text(
+                    text = assistantName,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                )
+            }
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 4.dp),
@@ -246,6 +269,7 @@ private fun LazyItemScope.LLMMessageListItem(
                     }
                 }
             }
+        }
         }
     }
     val hasStats =
