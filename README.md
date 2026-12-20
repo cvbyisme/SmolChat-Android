@@ -1,31 +1,7 @@
 <img src="resources/app_icon/icon.png" alt="app icon" width="256"/>
 
-# SmolChat - On-Device Inference of SLMs in Android
-
-<table>
-<tr>
-<td>
-<img src="resources/app_screenshots/phone/1.png" alt="app_img_01">
-</td>
-<td>
-<img src="resources/app_screenshots/phone/2.png" alt="app_img_02">
-</td>
-<td>
-<img src="resources/app_screenshots/phone/3.png" alt="app_img_03">
-</td>
-</tr>
-<tr>
-<td>
-<img src="resources/app_screenshots/phone/4.png" alt="app_img_04">
-</td>
-<td>
-<img src="resources/app_screenshots/phone/5.png" alt="app_img_05">
-</td>
-<td>
-<img src="resources/app_screenshots/phone/6.png" alt="app_img_06">
-</td>
-</tr>
-</table>
+# cHAT - On-Device Inference of SLMs in Android
+# SmolChat的M3E优化版本 - cvby
 
 ## Installation
 
